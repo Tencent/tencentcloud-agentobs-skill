@@ -1,0 +1,8 @@
+interface:
+  display_name: "腾讯云 Agent 可观测 Skill"
+  short_description: "接入或分析 Langfuse、Python / Java Agent SDK（含 Spring AI、LangChain / LangGraph）、DSH 与多类本机 Agent。"
+  default_prompt: |-
+    请使用 $cls-agent-obs（腾讯云 Agent 可观测 Skill）检查当前 Agent 是否已接入；如果没有，帮我完成接入并验证数据上报。
+    先识别我是要接入、验证还是分析已有数据，再只读检查已有 Region、Topic、Hook、服务和 Trace。不要重复安装或直接创建新资源。
+    只有无法确定时再逐步问我，一次只问一个问题。
+    每个阶段先告诉我当前状态，再说明我现在只需要做什么、我完成后你会继续什么，以及什么才算真正成功。
