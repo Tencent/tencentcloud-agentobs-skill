@@ -44,7 +44,7 @@ python <Skill目录>/scripts/framework_sdk_integration.py preplan \
 用户确认接入后，先执行资源计划；取得 Endpoint 和 TopicID 后运行 `apply --yes`，不重复询问。脚本使用识别出的项目 Python执行：
 
 ```text
-python -m pip install tencentcloud-agentobs-sdk-openai-agent
+python -m pip install "tencentcloud-agentobs-sdk-openai-agent==0.0.2"
 ```
 
 脚本在 Agent 创建和 `Runner` 调用之前加载托管初始化模块；已有直接 `setup()` 时不得重复插入，应先给出人工合并方案。`replace_existing_processors` 保持默认 `False`，不替换现有 processor。

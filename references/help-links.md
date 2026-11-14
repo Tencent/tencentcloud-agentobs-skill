@@ -65,13 +65,19 @@ STS 或 CLS API 返回 `UnauthorizedOperation` 时：
 
 Skill 必须通过项目 Python 执行 `-m pip`，不能让用户从网页手动下载不明文件。
 
-## 安装器与供应链说明
+## OneSuite-Pilot 安装
 
-OneSuite-Pilot 安装确认阶段：
+OneSuite-Pilot 安装确认阶段，需要说明安装来源时：
 
-- 安装器来源：`https://onesuite-pilot-1254077820.cos.ap-shanghai.myqcloud.com/onesuite-pilot/installer.sh`
+- 发布清单：`https://onesuite-pilot-1254077820.cos.ap-shanghai.myqcloud.com/onesuite-pilot/manifest.json`（Skill 据此读取版本和 SHA-256）
 
-该链接是待执行的固定安装器地址，不是用户学习文档。必须同时解释：会下载并执行远程包、修改 Agent Hook、注册用户级服务；未经确认不得执行。
+说明口径：
+
+```text
+Skill 每次从发布清单读取最新版本，校验安装包（以及已发布哈希的安装器）后才执行；安装会修改所选 Agent 的配置并注册用户级服务，未经你确认不会执行。
+```
+
+不得让用户手动执行下载后直接交给 Shell 的管道命令，或绕过系统执行策略的命令。
 
 ## 链接不可达
 

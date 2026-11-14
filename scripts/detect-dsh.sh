@@ -197,6 +197,6 @@ elif [ "$ANY_DSH_INSTALLED" = "yes" ]; then
   exit 2
 else
   echo "DSH_STATUS=not_installed"
-  echo "DSH_MESSAGE=未检测到可运行 DSH。若使用 DSH Desktop，请先打开桌面应用并启动 Harness 后重新检测；若使用 CLI，请先确保 node>=$MIN_NODE_MAJOR，再执行：npm install -g @deepseek-ai/dsh"
+  echo "DSH_MESSAGE=未检测到可运行 DSH。若使用 DSH Desktop，请先打开桌面应用并启动 Harness 后重新检测；若使用 CLI，请先确保 node>=$MIN_NODE_MAJOR，再按 DeepSeek Harness 官方文档自行安装受支持版本（CLI web/headless/harness：>=0.1.0-rc.6 <0.2.0）。本检测脚本不执行任何安装。"
   exit 3
 fi

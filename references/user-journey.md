@@ -252,7 +252,8 @@ https://skillhub.cn/skills/tencentcloud-cls-agent-obs
 | 把项目 `.env` 当管理凭证来源 | 不读取项目 `.env`；说明业务配置和腾讯云管理凭证分开 |
 | 不清楚计划确认会修改什么 | 分开列“你确认的动作”“Skill 自动执行的动作”“不会执行的动作” |
 | 以为创建应用后已经成功 | 明确当前仅是资源就绪，真实 Trace 尚未验证 |
-| OneSuite 自动接入了比预期更多的 Agent | 安装前展示 detected/enabled/preserved-disabled 列表和同 Topic 影响范围 |
+| 用户没有点名 Agent | 用包内探测器列出本机 Agent 让用户多选；不替用户全选，DSH 不在列表中 |
+| OneSuite 计划后发布了新版本 | 执行时返回 `onesuite_version_changed`，重新生成计划并确认 |
 | Hook 安装后旧会话没有数据 | 要求完全退出并重启客户端，且只验证安装后的新会话 |
 | 测试后马上查询不到数据 | 展示攒批/索引等待状态、测试时间和查询窗口；重试前不重复安装 |
 | 无法获得 TraceID | 允许按测试时间、服务名和测试标记定位候选 Trace，再要求用户选择或自动唯一匹配 |

@@ -9,11 +9,13 @@ Do not ask the user to paste real credentials into chat. All runtime configurati
 使用标准 OpenTelemetry OTLP/HTTP Exporter，无需 `tencentcloud-cls-sdk-nodejs`，字段映射由 OTLP 协议保障。
 
 ```bash
-npm install @langfuse/tracing @langfuse/otel @langfuse/openai \
-  @opentelemetry/sdk-node \
-  @opentelemetry/exporter-trace-otlp-proto \
+npm install --save-exact @langfuse/tracing@6.1.1 @langfuse/otel@6.1.1 @langfuse/openai@6.1.1 \
+  @opentelemetry/sdk-node@0.223.2 \
+  @opentelemetry/exporter-trace-otlp-proto@0.223.2 \
   openai
 ```
+
+版本与 `scripts/langfuse_integration.py` 保持一致：`@langfuse/otel` 6.x 要求 OpenTelemetry JS exporter `<0.300.0`。`openai` 沿用项目已有版本。
 
 ## Required environment variables
 

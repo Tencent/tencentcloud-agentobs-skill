@@ -222,6 +222,32 @@ def _apply_file_values_to_process(file_values: Mapping[str, str], pair: tuple[st
         os.environ[TOKEN_KEY] = file_values[TOKEN_KEY]
 
 
+# Keys that must never reach third-party package managers (pip/npm/pnpm/yarn),
+# whose install hooks run arbitrary package code.
+SENSITIVE_ENV_KEYS = frozenset(
+    TENCENT_KEYS
+    + DSH_KEYS
+    + (
+        TOKEN_KEY,
+        "LANGFUSE_SECRET_KEY",
+        "LANGFUSE_PUBLIC_KEY",
+        "ONESUITE_PILOT_CLS_SECRET_ID",
+        "ONESUITE_PILOT_CLS_SECRET_KEY",
+    )
+)
+
+
+def scrubbed_environment(base: Mapping[str, str] | None = None) -> dict[str, str]:
+    """Return a copy of the environment without any cloud or tracing secrets."""
+    source = os.environ if base is None else base
+    return {
+        key: value
+        for key, value in source.items()
+        if key not in SENSITIVE_ENV_KEYS
+        and not key.upper().endswith(("_SECRET_KEY", "_SECRET_ID", "_SECRETKEY", "_SECRETID"))
+    }
+
+
 def resolve_credential_pair(
     integration: str | None = None,
     environment: Mapping[str, str] | None = None,

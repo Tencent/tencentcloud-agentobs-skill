@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from credential_compat import scrubbed_environment
 from endpoint_resolver import resolve_upload_endpoint
 from progress import AGENT_OBSERVE_CONSOLE_URL, attach
 
@@ -24,13 +25,20 @@ EXIT_CONFIRMATION_REQUIRED = 2
 EXIT_VALIDATION_FAILED = 6
 
 PYTHON_MARKERS = ("pyproject.toml", "requirements.txt", "setup.py")
-PYTHON_DEPS = ("langfuse", "opentelemetry-sdk", "opentelemetry-exporter-otlp")
+# Exact, mutually compatible versions installed by the Skill. Langfuse Python
+# templates target Langfuse 3; @langfuse/otel 6 requires OpenTelemetry JS
+# exporters < 0.300.0. Update together with references/*-templates.md.
+PYTHON_DEPS = (
+    "langfuse==3.15.0",
+    "opentelemetry-sdk==1.45.2",
+    "opentelemetry-exporter-otlp==1.45.2",
+)
 NODE_DEPS = (
-    "@langfuse/tracing",
-    "@langfuse/otel",
-    "@langfuse/openai",
-    "@opentelemetry/sdk-node",
-    "@opentelemetry/exporter-trace-otlp-proto",
+    "@langfuse/tracing@6.1.1",
+    "@langfuse/otel@6.1.1",
+    "@langfuse/openai@6.1.1",
+    "@opentelemetry/sdk-node@0.223.2",
+    "@opentelemetry/exporter-trace-otlp-proto@0.223.2",
 )
 MANAGED_MARKER = "CLS_AGENT_OBS_MANAGED"
 TOPIC_ID_PATTERN = re.compile(
@@ -366,10 +374,14 @@ def python_executable(project_dir: Path) -> str:
 
 def dependency_command(project_dir: Path, runtime: str, manager: str) -> list[str]:
     if runtime == "python":
-        return [python_executable(project_dir), "-m", "pip", "install", *PYTHON_DEPS]
+        return [
+            python_executable(project_dir), "-m", "pip", "install",
+            "--disable-pip-version-check", "--no-input", *PYTHON_DEPS,
+        ]
     if manager == "npm":
-        return ["npm", "install", *NODE_DEPS]
-    return [manager, "add", *NODE_DEPS]
+        return ["npm", "install", "--save-exact", *NODE_DEPS]
+    exact_flag = "--save-exact" if manager == "pnpm" else "--exact"
+    return [manager, "add", exact_flag, *NODE_DEPS]
 
 
 def build_plan(
@@ -442,6 +454,7 @@ def run_command(command: list[str], cwd: Path, timeout: int) -> dict[str, Any]:
             text=True,
             timeout=timeout,
             check=False,
+            env=scrubbed_environment(),
         )
     except subprocess.TimeoutExpired:
         return {"returncode": 124, "error_code": "COMMAND_TIMEOUT", "command": command}

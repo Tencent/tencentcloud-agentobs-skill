@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 
-# Keep this list aligned with OneSuite-Pilot 1.2.1 agents.d. DeepSeek Harness
+# User-facing names for OneSuite Agents. The authoritative list is the probe
+# shipped in the verified OneSuite package (install_onesuite_pilot.py); IDs
+# not listed here can still be selected from probe results. DeepSeek Harness
 # intentionally stays on the dedicated DSH route because that flow has its own
 # captureContent, restart and Trace identity gates.
 ONESUITE_AGENT_INTEGRATIONS = (
@@ -30,6 +32,7 @@ ONESUITE_AGENT_INTEGRATIONS = (
     "qoder-work",
     "qoder-work-cn",
     "qwen-code-cli",
+    "grok-build",
 )
 
 FRAMEWORK_SDK_INTEGRATIONS = (
@@ -70,6 +73,7 @@ ONESUITE_DISPLAY_NAMES = {
     "qoder-work": "Qoder Work",
     "qoder-work-cn": "Qoder Work CN",
     "qwen-code-cli": "Qwen Code CLI",
+    "grok-build": "Grok Build",
 }
 
 INTEGRATION_ALIASES = {
@@ -105,6 +109,8 @@ INTEGRATION_ALIASES = {
     "qwen": "qwen-code-cli",
     "qwen code": "qwen-code-cli",
     "qwen code cli": "qwen-code-cli",
+    "grok": "grok-build",
+    "grok build": "grok-build",
     "deepseek harness": "dsh",
     "dsh desktop": "dsh",
     "deepseek harness desktop": "dsh",
@@ -132,6 +138,10 @@ INTEGRATION_ALIASES = {
 }
 
 
+# Skill integration name -> OneSuite agents.d ID, where they differ.
+ONESUITE_ID_OVERRIDES = {"hermes-agent": "hermes"}
+
+
 def onesuite_agent_ids(integration: str) -> list[str]:
     """Return the exact OneSuite --agents values for an integration."""
     if integration == "agent":
@@ -139,7 +149,7 @@ def onesuite_agent_ids(integration: str) -> list[str]:
     if integration == "codebuddy-workbuddy":
         return ["codebuddy", "workbuddy"]
     if integration in ONESUITE_AGENT_INTEGRATIONS:
-        return [integration]
+        return [ONESUITE_ID_OVERRIDES.get(integration, integration)]
     raise ValueError("Unsupported OneSuite integration")
 
 

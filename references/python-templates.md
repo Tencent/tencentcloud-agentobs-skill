@@ -13,7 +13,7 @@ Do not ask the user to paste real credentials into chat. All runtime configurati
 创建独立虚拟环境。以下命令中的 `python` 代表选定解释器，不要假定系统一定存在该命令。
 
 ```bash
-python -m pip install langfuse opentelemetry-sdk opentelemetry-exporter-otlp
+python -m pip install "langfuse==3.15.0" "opentelemetry-sdk==1.45.2" "opentelemetry-exporter-otlp==1.45.2"
 ```
 
 现有项目优先遵循其 lockfile 和已安装版本，不主动升级 LangChain、模型 SDK 或其他无关依赖。

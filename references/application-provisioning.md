@@ -88,7 +88,7 @@ CLS_TOPIC_ID
 SERVICE_NAME（仅 Langfuse，值与最终应用名称一致）
 ```
 
-这些值只合并到当前任务的业务调用、OneSuite 安装和 SearchLog 子进程环境，不写入 `.env`、Shell 配置或项目文件。
+这些值只合并到当前任务的业务调用、OneSuite 安装和 SearchLog 子进程环境；不会传给 pip/npm 等包管理器，不写入 `.env`、Shell 配置或项目文件。
 
 ## SDK 兼容策略
 

@@ -19,6 +19,7 @@ PHASE_LABELS = {
     "credential_validation": "腾讯云身份检查",
     "cls_resource_provisioning": "CLS 资源准备",
     "onesuite_installation": "本机接入",
+    "onesuite_agent_selection": "选择接入的 Agent",
     "trace_verification": "真实 Trace 验证",
 }
 

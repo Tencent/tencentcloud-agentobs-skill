@@ -21,6 +21,7 @@ from credential_compat import (  # noqa: E402
     CredentialConfigurationError,
     apply_framework_sdk_environment,
     credential_file_path,
+    scrubbed_environment,
 )
 
 
@@ -30,6 +31,18 @@ PACKAGES = {
     "agentscope": "tencentcloud-agentobs-sdk-agentscope",
     "langchain": "tencentcloud-agentobs-sdk-langchain",
 }
+# Exact versions installed by the Skill. Pinning prevents an unreviewed
+# release from being pulled into the user's project. Update together with
+# references/*-sdk.md when a new adapter version is validated.
+PACKAGE_VERSIONS = {
+    "openai-agents": "0.0.2",
+    "agentscope": "0.1.5",
+    "langchain": "0.0.2",
+}
+
+
+def package_spec(integration: str) -> str:
+    return f"{PACKAGES[integration]}=={PACKAGE_VERSIONS[integration]}"
 IMPORT_PACKAGES = {
     "openai-agents": "tencentcloud_agentobs_sdk_openai_agent",
     "agentscope": "tencentcloud_agentobs_sdk_agentscope",
@@ -352,7 +365,7 @@ def build_preplan(args: argparse.Namespace) -> dict[str, Any]:
     else:
         status = "confirmation_required"
         actions = [
-            f"使用 {python} 检查或安装 {PACKAGES[args.integration]}",
+            f"使用 {python} 检查或安装 {package_spec(args.integration)}",
             f"在 {entry.relative_to(root)} 的 Agent 创建前加载托管初始化",
             "资源创建后把 Endpoint、Trace Topic 和应用名称写入非密钥配置",
         ]
@@ -366,6 +379,7 @@ def build_preplan(args: argparse.Namespace) -> dict[str, Any]:
         "python_version": version,
         "entry_file": str(entry),
         "package": PACKAGES[args.integration],
+        "package_version": PACKAGE_VERSIONS[args.integration],
         "content_mode": content_mode if args.integration in {"openai-agents", "langchain"} else None,
         "content_mode_source": "Skill production default" if args.integration == "langchain" else "SDK production default" if args.integration == "openai-agents" else None,
         "credential_file": str(credential_file_path()),
@@ -404,14 +418,14 @@ def build_plan(args: argparse.Namespace) -> dict[str, Any]:
             status = "confirmation_required"
             next_action = "确认接入后，Skill 更新现有托管配置并保留项目其他代码。"
             actions = [
-                f"使用 {python} 检查或安装 {PACKAGES[args.integration]}",
+                f"使用 {python} 检查或安装 {package_spec(args.integration)}",
                 f"更新 {bootstrap.relative_to(root)} 中的 Endpoint、Topic 和应用标识",
             ]
     else:
         status = "confirmation_required"
         next_action = "确认接入后，Skill 执行资源绑定、依赖安装和代码配置。"
         actions = [
-            f"使用 {python} 安装 {PACKAGES[args.integration]}",
+            f"使用 {python} 安装 {package_spec(args.integration)}",
             f"创建 {bootstrap.relative_to(root)}（不包含明文密钥）",
             f"修改 {entry.relative_to(root)}，在创建 Agent 前加载可观测初始化",
         ]
@@ -424,6 +438,7 @@ def build_plan(args: argparse.Namespace) -> dict[str, Any]:
         "entry_file": str(entry),
         "bootstrap_file": str(bootstrap),
         "package": PACKAGES[args.integration],
+        "package_version": PACKAGE_VERSIONS[args.integration],
         "endpoint": args.endpoint,
         "topic_id": args.topic_id,
         "service_name": args.service_name,
@@ -473,8 +488,13 @@ def apply_plan(args: argparse.Namespace) -> dict[str, Any]:
     installed = package_installed(python, IMPORT_PACKAGES[args.integration], root)
     if not installed and not args.skip_install:
         subprocess.run(
-            [str(python), "-m", "pip", "install", PACKAGES[args.integration]],
+            [
+                str(python), "-m", "pip", "install",
+                "--disable-pip-version-check", "--no-input",
+                package_spec(args.integration),
+            ],
             cwd=root,
+            env=scrubbed_environment(),
             check=True,
         )
         installed = package_installed(python, IMPORT_PACKAGES[args.integration], root)
