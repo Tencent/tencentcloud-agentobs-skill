@@ -4,7 +4,7 @@ SKILL.md 路由到具体接入方式后读取本文件对应小节。所有方�
 
 ## 平台与运行时
 
-- **OneSuite Agent**：macOS/Linux 由 Skill 运行已校验的 `installer.sh`；Windows 生成带 SHA-256 校验的 PowerShell 命令，不修改执行策略。版本和哈希每次从 manifest 动态读取。详见 `references/onesuite-pilot.md`。
+- **OneSuite Agent**：Skill 生成带 SHA-256 校验的一键安装脚本（macOS/Linux 为 bash，Windows 为 PowerShell，不修改执行策略），用户在自己的终端执行并输入密钥。版本和哈希每次从 manifest 动态读取。详见 `references/onesuite-pilot.md`。
 - **DeepSeek Harness**：专用插件路径支持 DSH CLI（`web`、`headless`、`harness`）和 DSH Desktop（`desktop`）。
 - **Python 代码接入**（OpenAI Agents SDK、AgentScope Python、LangChain / LangGraph）：支持 macOS、Linux、Windows。Skill 自动选择项目 Python 与虚拟环境；OpenAI 与 LangChain 内容采集默认 `truncate`，用户明确提出时才改为 `full` 或 `off`。LangChain 初始化必须早于创建 chain、graph 或 agent，且不覆盖已有可观测初始化。
 - **AgentScope Java SDK**：Maven 或 Gradle 的 Java 17+ 项目。在唯一识别到的 `ReActAgent.builder()` 上挂载 CLS middleware；已有 middleware 或 Java 可观测初始化时不自动覆盖，给出合并方案。
@@ -34,7 +34,7 @@ Skill 只安装固定版本，版本定义在脚本中并与下列文档一致�
 - **AgentScope Java SDK**：读取 `references/agentscope-java-sdk.md`。运行 Java 项目检查、`preplan` 和资源计划，合并展示资源、Maven/Gradle 依赖、辅助类和 middleware 挂载。仅在 JDK 17+、唯一构建文件和唯一 `ReActAgent.builder()` 时自动修改。AK/SK 由辅助类运行时从 Skill 凭证文件读取，绝不写入源码或构建文件。
 - **Spring AI Java SDK**：读取 `references/springai-java-sdk.md`。合并展示资源、依赖、Spring 配置类和内容采集范围。仅在 JDK 17+、唯一构建文件和唯一 Spring Boot 启动类时自动修改；配置类必须注册到 Spring AI 实际使用的同一个 `ObservationRegistry`。AK/SK 运行时读取，绝不写入源码或构建文件。
 - **LangChain / LangGraph SDK**：读取 `references/langchain-sdk.md`。在首个 chain、graph 或 agent 创建前加载 `setup()`；已有 SDK 初始化或既有 TracerProvider 时停止自动插入，绝不覆盖现有 Provider。
-- **OneSuite Agent**：读取 `references/onesuite-pilot.md`。只在新接入、确认迁移或确认修复后运行 `scripts/install_onesuite_pilot.py`。用户点名 Agent 时只装该 Agent；未点名时用已校验安装包里的探测器列出本机 Agent，让用户多选（DSH 隐藏，走插件），再以显式 `--agents` 安装。计划展示版本、校验状态、本机变更和风险，用户确认后执行。
+- **OneSuite Agent**：读取 `references/onesuite-pilot.md`。只在新接入、确认迁移或确认修复后运行 `scripts/install_onesuite_pilot.py`。用户点名 Agent 时只装该 Agent；未点名时按已校验安装包里的 `agents.d` 规则列出本机 Agent，让用户多选（DSH 隐藏，走插件）。计划展示版本、校验状态、本机变更和风险；用户确认后生成脚本，用户执行后回复“已安装”，再运行 `--verify-installation` 和 Trace 回查。
 - **DeepSeek Harness**：读取 `references/deepseek-harness.md`，先运行 `scripts/detect-dsh.sh`。DSH Desktop 需先打开桌面应用并启动 Harness，只对检测到的 `desktop` profile 生成计划。内容采集默认开启，计划必须展示采集范围并允许关闭。插件安装、重启和真实测试分别确认；桌面版只能由用户退出并重新打开应用。
 
 ## Trace 结构校验

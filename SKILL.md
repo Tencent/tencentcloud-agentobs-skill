@@ -43,7 +43,7 @@ python <Skill目录>/scripts/intake.py --request '<用户原始请求>' --curren
 
 ### 3. 本机接入
 
-按接入方式读取 `references/integration-paths.md` 对应小节，先出计划、确认后执行。OneSuite 读取 `references/onesuite-pilot.md`：运行 `scripts/install_onesuite_pilot.py`，按 manifest 动态校验安装包和安装器，用包内探测器列出本机 Agent；用户未点名时让用户选择，DSH 不在列表中。DSH 读取 `references/deepseek-harness.md`。
+按接入方式读取 `references/integration-paths.md` 对应小节，先出计划、确认后执行。OneSuite 读取 `references/onesuite-pilot.md`：`scripts/install_onesuite_pilot.py` 按 manifest 动态校验，列出本机 Agent（未点名时让用户选择，DSH 不在列表中），确认后生成一键安装脚本，由用户在自己的终端执行并输入密钥；用户回复“已安装”后运行 `--verify-installation`。DSH 读取 `references/deepseek-harness.md`。
 
 ### 4. 真实 Trace 验证
 
@@ -100,5 +100,5 @@ python <Skill目录>/scripts/intake.py --request '<用户原始请求>' --curren
 - 先只读识别，一次只问一个阻塞问题，用用户语言提问，不要求用户选择内部枚举；每轮最多一个主链接和一个备用链接。
 - 只调用 Skill 内置脚本；不在 Skill 目录外创建或执行临时查询、验证脚本，不现场重写 CLS 查询逻辑。Windows 下按绝对路径调用内置脚本，不复制到其他目录。
 - 框架 SDK 可将已完整展示的资源、依赖和代码修改合并为一次“确认接入”。修改额外权限、运行 Java 构建、重启 Agent/DSH、运行真实模型测试、查看未脱敏内容仍分别确认。
-- OneSuite 只运行按 manifest 校验通过的安装包和安装器，安装器未发布哈希时需用户确认计划中的 SHA-256；OneSuite 支持后通过环境变量传凭证。其他依赖只装固定版本，包管理器子进程不继承云凭证。
+- Skill 不执行 OneSuite 安装器、不接触安装用密钥、不运行下载来的代码；安装脚本内置 SHA-256 校验。其他依赖只装固定版本，包管理器子进程不继承云凭证。
 - 只读诊断、SDK 本地检查和脱敏查询可直接执行。用户选择“验证现有接入”不授权迁移、重装或创建资源。
