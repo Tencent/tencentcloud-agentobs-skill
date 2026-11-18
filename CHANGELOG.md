@@ -7,7 +7,7 @@
 ### Added
 
 - 支持 CloudWeGo Eino（Go）接入（`eino-go`）：识别 `go.mod` 中的 `github.com/cloudwego/eino`，固定安装 `tencentcloud-agentobs-sdk-eino-go`，在 `main` 包生成托管初始化文件并全局注册采集 Handler，`go build` 校验失败自动回滚；支持关闭内容采集。
-- 新增 `LICENSE`（Apache-2.0）、`README.md` 与 `CHANGELOG.md`。
+- 新增 `LICENSE.txt`（Apache-2.0）、`README.md` 与 `CHANGELOG.md`。
 
 ### Fixed
 

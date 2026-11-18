@@ -57,4 +57,4 @@ scripts/          检查、资源准备、接入、Trace 验证与查询脚本
 
 ## 许可证
 
-本项目基于 [Apache License 2.0](LICENSE) 开源。
+本项目基于 [Apache License 2.0](LICENSE.txt) 开源。
