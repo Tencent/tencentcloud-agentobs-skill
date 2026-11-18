@@ -105,6 +105,13 @@ def attribute_value(row: Dict[str, Any], key: str) -> str | None:
     return None
 
 
+def span_kind(row: Dict[str, Any]) -> str:
+    """CLS span kind; SDKs without a top-level spanKind column (e.g. Eino)
+    only carry it as attribute gen_ai.span.kind."""
+    value = row.get("spanKind") or attribute_value(row, "gen_ai.span.kind") or ""
+    return str(value).lower()
+
+
 def evaluate_dsh_identity(
     trace_id: str,
     rows: List[Dict[str, Any]],
@@ -112,7 +119,7 @@ def evaluate_dsh_identity(
 ) -> Dict[str, Any]:
     matching = [row for row in rows if str(row.get("traceID", "")).lower() == trace_id]
     agent_rows = [
-        row for row in matching if str(row.get("spanKind", "")).lower() == "agent"
+        row for row in matching if span_kind(row) == "agent"
     ]
     all_agent_type_values = [
         value
@@ -137,7 +144,7 @@ def evaluate_dsh_identity(
         if not candidates or any(value != expected_service for value in candidates):
             service_mismatches.append(str(row.get("spanID") or "unknown"))
 
-    span_kinds = {str(row.get("spanKind", "")).lower() for row in matching}
+    span_kinds = {span_kind(row) for row in matching}
     required_kinds = {"entry", "agent", "step", "chat"}
     missing_kinds = sorted(required_kinds - span_kinds)
     children: Dict[str, List[Dict[str, Any]]] = {}
@@ -145,16 +152,16 @@ def evaluate_dsh_identity(
         children.setdefault(str(row.get("parentSpanID") or ""), []).append(row)
     structure_match = False
     for entry in matching:
-        if str(entry.get("spanKind", "")).lower() != "entry" or entry.get("parentSpanID"):
+        if span_kind(entry) != "entry" or entry.get("parentSpanID"):
             continue
         for agent in children.get(str(entry.get("spanID")), []):
-            if str(agent.get("spanKind", "")).lower() != "agent":
+            if span_kind(agent) != "agent":
                 continue
             for step in children.get(str(agent.get("spanID")), []):
-                if str(step.get("spanKind", "")).lower() != "step":
+                if span_kind(step) != "step":
                     continue
                 if any(
-                    str(chat.get("spanKind", "")).lower() == "chat"
+                    span_kind(chat) == "chat"
                     for chat in children.get(str(step.get("spanID")), [])
                 ):
                     structure_match = True
@@ -219,7 +226,7 @@ def evaluate_framework_identity(
         if candidates and any(value != expected_service for value in candidates):
             service_mismatch_span_ids.append(str(row.get("spanID") or "unknown"))
 
-    span_kinds = {str(row.get("spanKind", "")).lower() for row in matching}
+    span_kinds = {span_kind(row) for row in matching}
     observed_agent_types = {
         value
         for row in matching
@@ -245,10 +252,10 @@ def evaluate_framework_identity(
 
     def has_agent_chain(agent: Dict[str, Any]) -> bool:
         for step in children.get(str(agent.get("spanID")), []):
-            if str(step.get("spanKind", "")).lower() != "step":
+            if span_kind(step) != "step":
                 continue
             if any(
-                str(child.get("spanKind", "")).lower() in {"chat", "tool"}
+                span_kind(child) in {"chat", "tool"}
                 for child in children.get(str(step.get("spanID")), [])
             ):
                 return True
@@ -261,7 +268,7 @@ def evaluate_framework_identity(
             saw_chain = False
             while descendants:
                 child = descendants.pop()
-                kind = str(child.get("spanKind", "")).lower()
+                kind = span_kind(child)
                 saw_chain = saw_chain or kind == "chain"
                 if saw_chain and kind in {"chat", "tool"}:
                     return True
@@ -269,12 +276,12 @@ def evaluate_framework_identity(
             return False
 
         for entry in matching:
-            if str(entry.get("spanKind", "")).lower() != "entry" or entry.get("parentSpanID"):
+            if span_kind(entry) != "entry" or entry.get("parentSpanID"):
                 continue
             if any(
-                str(agent.get("spanKind", "")).lower() == "agent"
+                span_kind(agent) == "agent"
                 and any(
-                    str(step.get("spanKind", "")).lower() == "step" and has_langchain_step(step)
+                    span_kind(step) == "step" and has_langchain_step(step)
                     for step in children.get(str(agent.get("spanID")), [])
                 )
                 for agent in children.get(str(entry.get("spanID")), [])
@@ -283,17 +290,17 @@ def evaluate_framework_identity(
                 break
     elif integration in {"openai-agents", "agentscope-java", "springai-java"}:
         for entry in matching:
-            if str(entry.get("spanKind", "")).lower() != "entry" or entry.get("parentSpanID"):
+            if span_kind(entry) != "entry" or entry.get("parentSpanID"):
                 continue
             if any(
-                str(agent.get("spanKind", "")).lower() == "agent" and has_agent_chain(agent)
+                span_kind(agent) == "agent" and has_agent_chain(agent)
                 for agent in children.get(str(entry.get("spanID")), [])
             ):
                 structure_match = True
                 break
     else:
         structure_match = any(
-            str(agent.get("spanKind", "")).lower() == "agent" and has_agent_chain(agent)
+            span_kind(agent) == "agent" and has_agent_chain(agent)
             for agent in matching
         )
 
