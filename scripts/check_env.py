@@ -176,10 +176,10 @@ def main() -> None:
         print("TARGET_AGENT: deepseek-harness")
         print("DSH_DETECTOR: scripts/detect-dsh.sh")
     elif args.integration in FRAMEWORK_SDK_INTEGRATIONS:
-        print("CLS_RUNTIME: java-framework-sdk" if args.integration in {"agentscope-java", "springai-java"} else "CLS_RUNTIME: python-framework-sdk")
+        print("CLS_RUNTIME: java-framework-sdk" if args.integration in {"agentscope-java", "springai-java"} else "CLS_RUNTIME: go-framework-sdk" if args.integration == "eino-go" else "CLS_RUNTIME: python-framework-sdk")
         print(f"TARGET_AGENT: {args.integration}")
         print(f"TARGET_AGENT_DISPLAY: {display_name(args.integration)}")
-        print("SDK_CREDENTIAL_MAPPING: Skill credential file -> CLS_SECRET_ID/KEY" if args.integration in {"agentscope-java", "springai-java"} else "SDK_CREDENTIAL_MAPPING: TENCENTCLOUD_SECRET_ID/KEY -> CLS_SECRET_ID/KEY")
+        print("SDK_CREDENTIAL_MAPPING: TENCENTCLOUD_SECRET_ID/KEY or Skill credential file -> Config.SecretID/SecretKey" if args.integration == "eino-go" else "SDK_CREDENTIAL_MAPPING: Skill credential file -> CLS_SECRET_ID/KEY" if args.integration in {"agentscope-java", "springai-java"} else "SDK_CREDENTIAL_MAPPING: TENCENTCLOUD_SECRET_ID/KEY -> CLS_SECRET_ID/KEY")
     else:
         print("CLS_RUNTIME: onesuite-pilot")
         if args.integration == "agent":

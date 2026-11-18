@@ -39,7 +39,7 @@ DeepSeek Harness / DSH -> AccessType=Agent
 
 ```bash
 python <Skill目录>/scripts/ensure_agent_application.py \
-  --integration <langfuse|openai-agents|agentscope|agentscope-java|springai-java|langchain|agent|具体OneSuite-Agent-ID|codebuddy-workbuddy|dsh> \
+  --integration <langfuse|openai-agents|agentscope|agentscope-java|springai-java|langchain|eino-go|agent|具体OneSuite-Agent-ID|codebuddy-workbuddy|dsh> \
   --region <Region> \
   [--project-dir <Langfuse项目路径>] \
   [--application-name <覆盖名称>] \

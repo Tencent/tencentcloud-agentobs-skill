@@ -9,6 +9,7 @@ SKILL.md 路由到具体接入方式后读取本文件对应小节。所有方�
 - **Python 代码接入**（OpenAI Agents SDK、AgentScope Python、LangChain / LangGraph）：支持 macOS、Linux、Windows。Skill 自动选择项目 Python 与虚拟环境；OpenAI 与 LangChain 内容采集默认 `truncate`，用户明确提出时才改为 `full` 或 `off`。LangChain 初始化必须早于创建 chain、graph 或 agent，且不覆盖已有可观测初始化。
 - **AgentScope Java SDK**：Maven 或 Gradle 的 Java 17+ 项目。在唯一识别到的 `ReActAgent.builder()` 上挂载 CLS middleware；已有 middleware 或 Java 可观测初始化时不自动覆盖，给出合并方案。
 - **Spring AI Java SDK**：JDK 17+、Spring AI 1.0.x / 2.0.x。在唯一识别到的 Spring Boot 应用中注册 CLS `ObservationHandler`；已有 `ClsObservability`、多个启动类或手工 Registry 时给出合并方案。该 SDK 会采集 prompt、completion 和工具参数，确认前必须展示采集范围。
+- **Eino Go SDK**：Go 1.23+、CloudWeGo Eino v0.9.x。在唯一 `main` 包中新增托管文件，全局注册 AgentObs 回调 Handler，并在 `main` 开头延迟 Shutdown；已手工接入时给出合并方案。默认采集消息与工具内容，确认前必须展示采集范围。
 - **Langfuse 代码接入**：使用标准 OTLP，仍需按项目运行时完成验证。
 
 所有路径只使用 SecretId/SecretKey 强鉴权；安装后需新开终端或重启目标 Agent，再执行测试会话。
@@ -23,6 +24,7 @@ Skill 只安装固定版本，版本定义在脚本中并与下列文档一致�
 | Langfuse Node | `@langfuse/*@6.1.1`、`@opentelemetry/sdk-node@0.223.2`、`@opentelemetry/exporter-trace-otlp-proto@0.223.2` | `scripts/langfuse_integration.py` |
 | OpenAI Agents / AgentScope / LangChain | `tencentcloud-agentobs-sdk-*`（`0.0.2` / `0.1.5` / `0.0.2`） | `scripts/framework_sdk_integration.py` |
 | AgentScope Java / Spring AI Java | Maven 坐标固定版本 | 对应 `*_java_integration.py` |
+| Eino Go | `tencentcloud-agentobs-sdk-eino-go@v0.0.0-20261106122131-f06c2df11343` | `scripts/eino_go_integration.py` |
 
 包管理器子进程使用去除云凭证和 Langfuse 密钥后的环境变量运行，第三方安装脚本无法读取 AK/SK。
 
@@ -32,6 +34,7 @@ Skill 只安装固定版本，版本定义在脚本中并与下列文档一致�
 - **OpenAI Agents SDK**：读取 `references/openai-agents-sdk.md`。运行 `inspect`、`preplan` 和不带 `--yes` 的资源计划，合并展示资源、依赖和代码改动。用户回复“确认接入”后依次执行资源计划与 `apply --yes`。已有初始化时停止自动插入；初始化必须早于 Agent 创建，不覆盖现有 Trace Provider。AK/SK 从 Skill 凭证文件读取，仅在内存中映射为 `CLS_SECRET_ID/CLS_SECRET_KEY`。
 - **AgentScope Python SDK**：读取 `references/agentscope-sdk.md`，流程与 OpenAI Agents SDK 相同。
 - **AgentScope Java SDK**：读取 `references/agentscope-java-sdk.md`。运行 Java 项目检查、`preplan` 和资源计划，合并展示资源、Maven/Gradle 依赖、辅助类和 middleware 挂载。仅在 JDK 17+、唯一构建文件和唯一 `ReActAgent.builder()` 时自动修改。AK/SK 由辅助类运行时从 Skill 凭证文件读取，绝不写入源码或构建文件。
+- **Eino Go SDK**：读取 `references/eino-go-sdk.md`。合并展示资源、SDK 依赖、`agentobs_setup.go`、`main` 改动和内容采集范围；确认后 `apply --yes` 写入并用 `go build` 校验，失败自动回滚。AK/SK 运行时读取，绝不写入源码或 `go.mod`。
 - **Spring AI Java SDK**：读取 `references/springai-java-sdk.md`。合并展示资源、依赖、Spring 配置类和内容采集范围。仅在 JDK 17+、唯一构建文件和唯一 Spring Boot 启动类时自动修改；配置类必须注册到 Spring AI 实际使用的同一个 `ObservationRegistry`。AK/SK 运行时读取，绝不写入源码或构建文件。
 - **LangChain / LangGraph SDK**：读取 `references/langchain-sdk.md`。在首个 chain、graph 或 agent 创建前加载 `setup()`；已有 SDK 初始化或既有 TracerProvider 时停止自动插入，绝不覆盖现有 Provider。
 - **OneSuite Agent**：读取 `references/onesuite-pilot.md`。只在新接入、确认迁移或确认修复后运行 `scripts/install_onesuite_pilot.py`。用户点名 Agent 时只装该 Agent；未点名时按已校验安装包里的 `agents.d` 规则列出本机 Agent，让用户多选（DSH 隐藏，走插件）。计划展示版本、校验状态、本机变更和风险；用户确认后生成脚本，用户执行后回复“已安装”，再运行 `--verify-installation` 和 Trace 回查。
@@ -42,5 +45,6 @@ Skill 只安装固定版本，版本定义在脚本中并与下列文档一致�
 - OpenAI Agents、AgentScope Java、Spring AI Java：`entry→agent→step→chat/tool`
 - AgentScope Python：`agent→step→chat/tool`
 - LangChain / LangGraph：`entry→agent→step→chain→chat/tool`
+- Eino Go：`agent→step→chat/tool`（使用 `StartTrace` 时上层有 `entry`），并验证 `gen_ai.agent.type=eino`
 - Spring AI 另验证 `gen_ai.agent.type=spring-ai` 及模型、Token 等关键字段。
 - DSH 另验证重启门禁、`gen_ai.agent.type` 和基础 Span 结构。

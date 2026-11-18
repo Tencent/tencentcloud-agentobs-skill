@@ -41,6 +41,7 @@ FRAMEWORK_SDK_INTEGRATIONS = (
     "langchain",
     "agentscope-java",
     "springai-java",
+    "eino-go",
 )
 
 ALL_INTEGRATIONS = (
@@ -131,6 +132,12 @@ INTEGRATION_ALIASES = {
     "springai": "springai-java",
     "springai java": "springai-java",
     "springai sdk": "springai-java",
+    "eino": "eino-go",
+    "eino go": "eino-go",
+    "eino-go": "eino-go",
+    "eino sdk": "eino-go",
+    "cloudwego eino": "eino-go",
+    "cloudwego/eino": "eino-go",
     "langchain sdk": "langchain",
     "langchain": "langchain",
     "langgraph": "langchain",
@@ -164,6 +171,8 @@ def display_name(integration: str) -> str:
         return "AgentScope Java SDK"
     if integration == "springai-java":
         return "Spring AI Java SDK"
+    if integration == "eino-go":
+        return "Eino Go SDK"
     if integration == "langchain":
         return "LangChain / LangGraph SDK"
     if integration == "dsh":
@@ -180,6 +189,8 @@ def default_application_name(integration: str) -> str:
         return "agentscope-java-observability"
     if integration == "springai-java":
         return "springai-java-observability"
+    if integration == "eino-go":
+        return "eino-go-observability"
     if integration == "langchain":
         return "langchain-observability"
     if integration == "dsh":

@@ -1,6 +1,6 @@
 ---
 name: tencentcloud-agentobs-skill
-description: 腾讯云 Agent 可观测 Skill 支持 Langfuse SDK、OpenAI Agents SDK、AgentScope SDK（Python、Java）、Spring AI Java SDK、LangChain / LangGraph SDK、DeepSeek Harness，以及 CodeBuddy、WorkBuddy（含双端接入）、Claude Code、TClaude、Codex、TCodex、Cursor、Cursor CLI、Kiro CLI、OpenCode、MiMo Code、OpenClaw、Pi Coding Agent、Hermes Agent、Qoder、Qoder CN、Qoder for JetBrains、Qoder Work、Qoder Work CN、Qwen Code CLI 和本机 AI Agent 自动探测接入。用户可完成环境与凭证检查、资源准备、跨平台接入和真实 Trace 验证，并进一步分析错误、性能、Token、用户和会话质量。
+description: 腾讯云 Agent 可观测 Skill 支持 Langfuse SDK、OpenAI Agents SDK、AgentScope SDK（Python、Java）、Spring AI Java SDK、LangChain / LangGraph SDK、Eino Go SDK、DeepSeek Harness，以及 CodeBuddy、WorkBuddy（含双端接入）、Claude Code、TClaude、Codex、TCodex、Cursor、Cursor CLI、Kiro CLI、OpenCode、MiMo Code、OpenClaw、Pi Coding Agent、Hermes Agent、Qoder、Qoder CN、Qoder for JetBrains、Qoder Work、Qoder Work CN、Qwen Code CLI 和本机 AI Agent 自动探测接入。用户可完成环境与凭证检查、资源准备、跨平台接入和真实 Trace 验证，并进一步分析错误、性能、Token、用户和会话质量。
 ---
 
 # 腾讯云 Agent 可观测 Skill
@@ -34,7 +34,7 @@ python <Skill目录>/scripts/intake.py --request '<用户原始请求>' --curren
 
 ### 1. 识别接入方式
 
-- 用户明确说 OpenAI Agents SDK、AgentScope Python/Java、Spring AI Java、LangChain 或 LangGraph 时，分别路由为 `openai-agents`、`agentscope`、`agentscope-java`、`springai-java`、`langchain`，不进入 OneSuite、DSH 或通用 Langfuse 分支；项目中的对应 import 线索优先于通用判断。
+- 用户明确说 OpenAI Agents SDK、AgentScope Python/Java、Spring AI Java、LangChain/LangGraph 或 Eino 时，分别路由为 `openai-agents`、`agentscope`、`agentscope-java`、`springai-java`、`langchain`、`eino-go`，不进入 OneSuite、DSH 或通用 Langfuse 分支；项目中的对应 import 线索优先于通用判断。
 - 本机 Agent（CodeBuddy、WorkBuddy、Claude Code、Codex、Cursor、OpenCode、Qoder、Qwen 等）走 OneSuite 路径，先运行 `scripts/inspect_existing_agent_integration.py --integration <Agent>`：`verify_existing` 只读回查；`repair_existing` 只修失败层；`new_integration` 进入新接入；`choose_verify_or_migrate` 等待用户选择。详见 `references/existing-integration.md`。
 
 ### 2. 准备 CLS 资源

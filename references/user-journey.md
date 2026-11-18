@@ -81,7 +81,7 @@ https://skillhub.cn/skills/tencentcloud-cls-agent-obs
 
 ## 用户已指定框架 SDK
 
-用户开场明确说 OpenAI Agents SDK、AgentScope Python、AgentScope Java、Spring AI Java、LangChain 或 LangGraph 时，不再询问接入类型，也不进入 OneSuite 自动探测。首轮只说明：
+用户开场明确说 OpenAI Agents SDK、AgentScope Python、AgentScope Java、Spring AI Java、LangChain、LangGraph 或 Eino 时，不再询问接入类型，也不进入 OneSuite 自动探测。首轮只说明：
 
 ```text
 我会先检查当前项目和已有接入，补齐必要信息后请你确认一次接入方案。确认后，我会自动准备 Agent 可观测资源、安装 SDK 并配置项目，最后通过一次真实 Agent 请求验证 Trace 是否成功上报。

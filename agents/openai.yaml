@@ -1,6 +1,6 @@
 interface:
   display_name: "腾讯云 Agent 可观测 Skill"
-  short_description: "接入或分析 Langfuse、Python / Java Agent SDK（含 Spring AI、LangChain / LangGraph）、DSH 与多类本机 Agent。"
+  short_description: "接入或分析 Langfuse、Python / Java / Go Agent SDK（含 Spring AI、LangChain / LangGraph、Eino）、DSH 与多类本机 Agent。"
   default_prompt: |-
     请使用 $tencentcloud-agentobs-skill（腾讯云 Agent 可观测 Skill）检查当前 Agent 是否已接入；如果没有，帮我完成接入并验证数据上报。
     先识别我是要接入、验证还是分析已有数据，再只读检查已有 Region、Topic、Hook、服务和 Trace。不要重复安装或直接创建新资源。

@@ -225,9 +225,10 @@ def evaluate_framework_identity(
         for row in matching
         if (value := attribute_value(row, "gen_ai.agent.type")) is not None
     }
+    expected_agent_types = {"springai-java": {"spring-ai"}, "eino-go": {"eino"}}.get(integration)
     agent_type_match = (
-        bool(observed_agent_types) and observed_agent_types == {"spring-ai"}
-        if integration == "springai-java"
+        bool(observed_agent_types) and observed_agent_types == expected_agent_types
+        if expected_agent_types
         else True
     )
     required_kinds = (
@@ -317,7 +318,11 @@ def evaluate_framework_identity(
             **base,
             "verified": False,
             "error_code": "FRAMEWORK_AGENT_TYPE_MISMATCH",
-            "next_action": "确认 Spring AI Trace 的 gen_ai.agent.type=spring-ai，且没有其他冲突值。",
+            "next_action": (
+                "确认 Eino Trace 的 gen_ai.agent.type=eino（Config.AgentType 未被改写），且没有其他冲突值。"
+                if integration == "eino-go"
+                else "确认 Spring AI Trace 的 gen_ai.agent.type=spring-ai，且没有其他冲突值。"
+            ),
         }
     if not structure_match:
         expected = "entry→agent→step→chain→chat/tool" if integration == "langchain" else "entry→agent→step→chat/tool" if integration in {"openai-agents", "agentscope-java", "springai-java"} else "agent→step→chat/tool"

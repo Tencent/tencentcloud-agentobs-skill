@@ -112,6 +112,7 @@ def infer_project_integration(root: Path) -> dict[str, Any]:
         "pom.xml",
         "build.gradle",
         "build.gradle.kts",
+        "go.mod",
         "package.json",
         "package-lock.json",
         "pnpm-lock.yaml",
@@ -126,15 +127,15 @@ def infer_project_integration(root: Path) -> dict[str, Any]:
     except OSError:
         children = []
     for child in children:
-        if child.is_file() and child.suffix.lower() in {".py", ".java", ".js", ".mjs", ".cjs", ".ts", ".tsx"}:
+        if child.is_file() and child.suffix.lower() in {".py", ".java", ".go", ".js", ".mjs", ".cjs", ".ts", ".tsx"}:
             shallow_sources.append(child)
-        elif child.is_dir() and child.name in {"src", "app"}:
+        elif child.is_dir() and child.name in {"src", "app", "cmd", "internal", "pkg"}:
             try:
                 shallow_sources.extend(
                     item
                     for item in child.rglob("*")
                     if item.is_file()
-                    and item.suffix.lower() in {".py", ".java", ".js", ".mjs", ".cjs", ".ts", ".tsx"}
+                    and item.suffix.lower() in {".py", ".java", ".go", ".js", ".mjs", ".cjs", ".ts", ".tsx"}
                 )
             except OSError:
                 pass
@@ -180,6 +181,10 @@ def infer_project_integration(root: Path) -> dict[str, Any]:
     if springai_java_detected:
         candidates.append("springai-java")
         evidence.append("项目构建文件或 Java 源码中检测到 Spring AI Java")
+    eino_go_detected = "github.com/cloudwego/eino" in manifest_text or "github.com/cloudwego/eino" in source_text
+    if eino_go_detected:
+        candidates.append("eino-go")
+        evidence.append("go.mod 或 Go 源码中检测到 CloudWeGo Eino")
     if langchain_detected:
         candidates.append("langchain")
         evidence.append("项目清单或源码中检测到 LangChain 或 LangGraph")
@@ -187,12 +192,12 @@ def infer_project_integration(root: Path) -> dict[str, Any]:
     # Framework SDK routes are more specific than the generic Langfuse/OTel
     # code route. A project may already contain Langfuse as another exporter;
     # that must not hide the framework-specific integration requested here.
-    if not (openai_agents_detected or agentscope_detected or agentscope_java_detected or springai_java_detected or langchain_detected) and (
+    if not (openai_agents_detected or agentscope_detected or agentscope_java_detected or springai_java_detected or langchain_detected or eino_go_detected) and (
         "langfuse" in manifest_text or "langfuse" in source_text
     ):
         candidates.append("langfuse")
         evidence.append("项目清单或源码中检测到 Langfuse")
-    elif not (openai_agents_detected or agentscope_detected or agentscope_java_detected or springai_java_detected or langchain_detected) and any(
+    elif not (openai_agents_detected or agentscope_detected or agentscope_java_detected or springai_java_detected or langchain_detected or eino_go_detected) and any(
         marker in manifest_text or marker in source_text
         for marker in (
             "openai",

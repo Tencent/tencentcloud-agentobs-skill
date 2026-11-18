@@ -136,7 +136,7 @@ CI 将两个变量保存为 Secret，并映射为同名环境变量。
 
 ```bash
 python <Skill目录>/scripts/check_env.py \
-  --integration <langfuse|openai-agents|agentscope|agentscope-java|springai-java|langchain|agent|具体OneSuite-Agent-ID|codebuddy-workbuddy|dsh> \
+  --integration <langfuse|openai-agents|agentscope|agentscope-java|springai-java|langchain|eino-go|agent|具体OneSuite-Agent-ID|codebuddy-workbuddy|dsh> \
   --region <Prompt中的Region> \
   [--project-dir <Langfuse项目路径>] \
   [--runtime <python|typescript>] \
