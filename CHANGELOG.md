@@ -1,0 +1,34 @@
+# Changelog
+
+本文件记录 `tencentcloud-agentobs-skill` 的版本变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
+
+## [1.0.30]
+
+### Added
+
+- 支持 CloudWeGo Eino（Go）接入（`eino-go`）：识别 `go.mod` 中的 `github.com/cloudwego/eino`，固定安装 `tencentcloud-agentobs-sdk-eino-go`，在 `main` 包生成托管初始化文件并全局注册采集 Handler，`go build` 校验失败自动回滚；支持关闭内容采集。
+- 新增 `LICENSE`（Apache-2.0）、`README.md` 与 `CHANGELOG.md`。
+
+### Fixed
+
+- Trace 验证兼容只在 `gen_ai.span.kind` 属性中携带 Span 类型的数据，Eino 等 SDK 的调用链结构可正确校验。
+
+## [1.0.29]
+
+### Changed
+
+- OneSuite-Pilot 接入改为“Skill 校验、用户执行”：按发布方 manifest 动态读取版本并校验安装包 SHA-256，生成内置校验的一键安装脚本，由用户在自己的终端执行并输入密钥；Skill 不再执行安装器、不接触安装用密钥。
+- 本机 Agent 改为读取安装包内 `agents.d` 规则自动探测；未指定时由用户选择接入的 Agent，DeepSeek Harness 改走原生插件。
+- 依赖固定版本（langfuse 3.15.0、OpenTelemetry 1.45.2、@langfuse/* 6.1.1、tencentcloud-agentobs-sdk-* 等）；pip / npm / pnpm 子进程不再继承云凭证。
+- `SKILL.md` 按触发条件、前置检查、执行步骤、示例、错误处理重构，接入细节移至 `references/integration-paths.md`。
+
+### Added
+
+- 安装后检查 `--verify-installation`：版本、配置权限、上报目标、Agent 启用状态、Hook 与服务状态。
+- 支持 Grok Build。
+
+### Fixed
+
+- 修正 Hermes Agent 的 OneSuite ID（`hermes`）。
+- 修复沙箱环境下服务状态误判。
+- Windows 安装脚本不再修改 PowerShell 执行策略。

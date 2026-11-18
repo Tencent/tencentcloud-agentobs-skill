@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prepare a verified OneSuite-Pilot installation for the user to run.
 
-Responsibility split (1.0.29):
+Responsibility split (since 1.0.29):
 
 * The Skill reads the publisher manifest, verifies the package SHA-256,
   detects local Agents from the declarative ``agents.d`` rules inside the
@@ -185,7 +185,7 @@ def https_get(url: str, max_bytes: int, timeout: float = 30.0) -> bytes:
     parsed = urllib.parse.urlparse(url)
     if parsed.scheme != "https" or parsed.hostname != INSTALLER_HOST or parsed.port not in (None, 443):
         raise RuntimeError(f"Refusing non-approved URL: {url}")
-    request = urllib.request.Request(url, headers={"User-Agent": "tencentcloud-agentobs-skill/1.0.29"})
+    request = urllib.request.Request(url, headers={"User-Agent": "tencentcloud-agentobs-skill/1.0.30"})
     opener = urllib.request.build_opener(RejectRedirects())
     try:
         with opener.open(request, timeout=timeout) as response:
