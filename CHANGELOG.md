@@ -2,6 +2,13 @@
 
 本文件记录 `tencentcloud-agentobs-skill` 的版本变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [1.0.31]
+
+### Changed
+
+- SKILL.md 概述改为场景驱动结构：「一句话即可开始」→「使用前提」→「交互原则」→「路由」→「执行流程」→「示例」，与线上 `tencentcloud-cls-agent-obs` 保持一致。
+- 补充 Eino Go SDK 在使用前提、路由、本机接入和 Trace 验证各节的完整描述。
+
 ## [1.0.30]
 
 ### Added
