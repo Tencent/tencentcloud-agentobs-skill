@@ -324,9 +324,9 @@ def apply_framework_sdk_environment(
     target: MutableMapping[str, str] | None = None,
 ) -> str:
     """Map the Skill's canonical AK/SK names to the two Python SDKs in memory."""
-    if integration not in {"openai-agents", "agentscope", "langchain"}:
+    if integration not in {"openai-agents", "agentscope", "langchain", "python-agent"}:
         raise CredentialConfigurationError(
-            "Framework SDK credential mapping supports openai-agents, agentscope, or langchain"
+            "Framework SDK credential mapping supports openai-agents, agentscope, langchain, or python-agent"
         )
     secret_id, secret_key, source = resolve_credential_pair(integration)
     environment = target if target is not None else os.environ

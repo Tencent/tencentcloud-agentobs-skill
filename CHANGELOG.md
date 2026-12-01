@@ -2,6 +2,18 @@
 
 本文件记录 `tencentcloud-agentobs-skill` 的版本变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [1.0.32]
+
+### Added
+
+- 支持 Python 探针无侵入接入（`python-agent`）：固定安装 `tencentcloud-agentobs-python-agent`（PyPI，或按 SHA-256 校验的 latest 离线安装包），安装前用 `pip --dry-run` 列出依赖升降级；用 `agentobs-instrument` 启动原命令，不修改项目代码，AK/SK 仅在运行时映射为 `CLS_SECRET_ID/KEY`。
+- 路由新增探针关键词（探针、无侵入、不改代码、`agentobs-instrument`）；项目直接使用 Anthropic、LiteLLM、Google ADK、Claude Agent SDK 或 MCP 时识别为 `python-agent`。
+- Trace 验证支持 Python 探针：有 agent 层时校验 `entry→agent→step→…→chat/tool`，仅模型 SDK 调用时校验 `chat`。
+
+### Fixed
+
+- 别名 `openai sdk` 不再误指向 OpenAI Agents SDK，改为 Python 探针。
+
 ## [1.0.31]
 
 ### Changed

@@ -245,6 +245,8 @@ def evaluate_framework_identity(
         if integration in {"openai-agents", "agentscope-java", "springai-java"}
         else {"agent", "step", "chat"}
     )
+    if integration == "python-agent":
+        required_kinds = {"entry", "agent", "step", "chat"} if "agent" in span_kinds else {"chat"}
     missing_kinds = sorted(required_kinds - span_kinds)
     children: Dict[str, List[Dict[str, Any]]] = {}
     for row in matching:
@@ -288,6 +290,30 @@ def evaluate_framework_identity(
             ):
                 structure_match = True
                 break
+    elif integration == "python-agent" and "agent" not in span_kinds:
+        structure_match = "chat" in span_kinds
+    elif integration == "python-agent":
+        def has_step_descendant(agent: Dict[str, Any]) -> bool:
+            for step in children.get(str(agent.get("spanID")), []):
+                if span_kind(step) != "step":
+                    continue
+                pending = list(children.get(str(step.get("spanID")), []))
+                while pending:
+                    child = pending.pop()
+                    if span_kind(child) in {"chat", "tool"}:
+                        return True
+                    pending.extend(children.get(str(child.get("spanID")), []))
+            return False
+
+        structure_match = any(
+            span_kind(entry) == "entry"
+            and not entry.get("parentSpanID")
+            and any(
+                span_kind(agent) == "agent" and has_step_descendant(agent)
+                for agent in children.get(str(entry.get("spanID")), [])
+            )
+            for entry in matching
+        )
     elif integration in {"openai-agents", "agentscope-java", "springai-java"}:
         for entry in matching:
             if span_kind(entry) != "entry" or entry.get("parentSpanID"):
@@ -332,7 +358,7 @@ def evaluate_framework_identity(
             ),
         }
     if not structure_match:
-        expected = "entry→agent→step→chain→chat/tool" if integration == "langchain" else "entry→agent→step→chat/tool" if integration in {"openai-agents", "agentscope-java", "springai-java"} else "agent→step→chat/tool"
+        expected = "entry→agent→step→chain→chat/tool" if integration == "langchain" else "entry→agent→step→chat/tool" if integration in {"openai-agents", "agentscope-java", "springai-java", "python-agent"} else "agent→step→chat/tool"
         return {
             **base,
             "verified": False,

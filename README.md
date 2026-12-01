@@ -9,6 +9,7 @@ Skill 由 `SKILL.md`、参考文档（`references/`）和 Python / Shell 辅助�
 | 类型 | 接入方式 |
 | --- | --- |
 | 代码 SDK | Langfuse SDK、OpenAI Agents SDK、AgentScope（Python / Java）、Spring AI Java、LangChain / LangGraph、CloudWeGo Eino（Go） |
+| Python 探针 | 不改代码：`agentobs-instrument` 启动，覆盖 OpenAI / Anthropic / LiteLLM / Google ADK / Claude Agent SDK / MCP 及主流 Agent 框架 |
 | 本机 AI Agent | CodeBuddy、WorkBuddy、Claude Code、Codex、Cursor、OpenCode、Qoder、Qwen Code 等，通过 OneSuite-Pilot 采集；未指定时自动探测本机 Agent 供选择 |
 | DeepSeek Harness | 原生 DSH 插件直传 |
 

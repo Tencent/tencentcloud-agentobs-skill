@@ -1,6 +1,6 @@
 ---
 name: tencentcloud-agentobs-skill
-description: 腾讯云 Agent 可观测 Skill 支持 Langfuse SDK、OpenAI Agents SDK、AgentScope SDK（Python、Java）、Spring AI Java SDK、LangChain / LangGraph SDK、Eino Go SDK、DeepSeek Harness，以及 CodeBuddy、WorkBuddy（含双端接入）、Claude Code、TClaude、Codex、TCodex、Cursor、Cursor CLI、Kiro CLI、OpenCode、MiMo Code、OpenClaw、Pi Coding Agent、Hermes Agent、Qoder、Qoder CN、Qoder for JetBrains、Qoder Work、Qoder Work CN、Qwen Code CLI 和本机 AI Agent 自动探测接入。用户可完成环境与凭证检查、资源准备、跨平台接入和真实 Trace 验证，并进一步分析错误、性能、Token、用户和会话质量。
+description: 腾讯云 Agent 可观测 Skill 支持 Langfuse SDK、OpenAI Agents SDK、AgentScope SDK（Python、Java）、Spring AI Java SDK、LangChain / LangGraph SDK、Eino Go SDK、Python 探针（无侵入）、DeepSeek Harness，以及 CodeBuddy、WorkBuddy（含双端接入）、Claude Code、TClaude、Codex、TCodex、Cursor、Cursor CLI、Kiro CLI、OpenCode、MiMo Code、OpenClaw、Pi Coding Agent、Hermes Agent、Qoder、Qoder CN、Qoder for JetBrains、Qoder Work、Qoder Work CN、Qwen Code CLI 和本机 AI Agent 自动探测接入。用户可完成环境与凭证检查、资源准备、跨平台接入和真实 Trace 验证，并进一步分析错误、性能、Token、用户和会话质量。
 ---
 
 # 腾讯云 Agent 可观测 Skill
@@ -48,6 +48,8 @@ OneSuite 在 macOS/Linux 使用 Shell 安装器，在 Windows 使用官方 Power
 OpenAI Agents SDK、AgentScope Python SDK 和 LangChain / LangGraph SDK 属于 Python 代码接入，支持 macOS、Linux 和 Windows。Skill 自动选择项目 Python 与虚拟环境；OpenAI 与 LangChain 内容采集均默认 `truncate`，用户明确提出时才改为 `full` 或 `off`。LangChain 的初始化必须早于创建 chain、graph 或 agent，且不覆盖已有可观测初始化。
 
 Eino Go SDK 支持 macOS、Linux 的 Go 1.21+ 项目（`github.com/cloudwego/eino`）。Skill 通过 `NewHandler` + `callbacks.AppendGlobalHandlers` 全局注册 CLS Handler，生成 `agentobs_setup.go` 托管文件并在入口插入 `defer agentobsShutdown()`；`go build` 失败时自动回滚。凭证从环境变量 `TENCENTCLOUD_SECRET_ID/KEY` 或 Skill 凭证文件读取，不写入源码或 `go.mod`。
+
+Python 探针（无侵入）支持 Linux、macOS 的 Python 3.10–3.14 项目，不修改代码：Skill 把固定版本的 `tencentcloud-agentobs-python-agent` 装入项目 Python（PyPI 或校验 SHA-256 后的离线安装包），再用 `agentobs-instrument` 启动原命令。默认采集对话内容，确认接入前必须展示采集范围。
 
 AgentScope Java SDK 支持 Maven 或 Gradle 的 Java 17+ 项目。Skill 会在唯一识别到的 `ReActAgent.builder()` 上挂载 CLS middleware；已有 middleware 或已有 Java 可观测初始化时不自动覆盖，而是给出合并方案。
 
@@ -98,7 +100,7 @@ Region 优先级：用户明确指定 → 已安装 OneSuite Endpoint → 项目
 
 详细规则读取 `references/existing-integration.md` 和 `references/onesuite-pilot.md`。
 
-用户明确说 OpenAI Agents SDK、AgentScope Python、AgentScope Java、Spring AI Java、LangChain / LangGraph 或 Eino 时，分别路由为 `openai-agents`、`agentscope`、`agentscope-java`、`springai-java`、`langchain` 或 `eino-go`，不进入 OneSuite、DSH 或通用 Langfuse 分支。未明确时，项目中 `openai-agents`/`from agents import ...`、Python `agentscope`、Java `io.agentscope`、Java `org.springframework.ai`、`langchain`/`langgraph` 或 Go `github.com/cloudwego/eino` 线索的识别优先于通用 AI 项目判断。Python 分支先运行 `scripts/framework_sdk_integration.py` 的 `inspect` 和 `preplan`；AgentScope Java 运行 `scripts/agentscope_java_integration.py`；Spring AI Java 运行 `scripts/springai_java_integration.py`；Eino Go 运行 `scripts/eino_go_integration.py` 的 `inspect` 和 `preplan`。详细规则只读取对应的 `references/openai-agents-sdk.md`、`references/agentscope-sdk.md`、`references/agentscope-java-sdk.md`、`references/springai-java-sdk.md`、`references/langchain-sdk.md` 或 `references/eino-go-sdk.md`。
+用户明确说 OpenAI Agents SDK、AgentScope Python、AgentScope Java、Spring AI Java、LangChain / LangGraph 或 Eino 时，分别路由为 `openai-agents`、`agentscope`、`agentscope-java`、`springai-java`、`langchain` 或 `eino-go`，不进入 OneSuite、DSH 或通用 Langfuse 分支。未明确时，项目中 `openai-agents`/`from agents import ...`、Python `agentscope`、Java `io.agentscope`、Java `org.springframework.ai`、`langchain`/`langgraph` 或 Go `github.com/cloudwego/eino` 线索的识别优先于通用 AI 项目判断。Python 分支先运行 `scripts/framework_sdk_integration.py` 的 `inspect` 和 `preplan`；AgentScope Java 运行 `scripts/agentscope_java_integration.py`；Spring AI Java 运行 `scripts/springai_java_integration.py`；Eino Go 运行 `scripts/eino_go_integration.py` 的 `inspect` 和 `preplan`。用户提到探针、无侵入、不改代码或 `agentobs-instrument`，或项目直接使用 OpenAI SDK、Anthropic、LiteLLM、Google ADK、Claude Agent SDK、MCP 时，路由为 `python-agent`，运行 `scripts/python_agent_integration.py` 的 `inspect` 和 `plan`，详细规则读取 `references/python-agent.md`。详细规则只读取对应的 `references/openai-agents-sdk.md`、`references/agentscope-sdk.md`、`references/agentscope-java-sdk.md`、`references/springai-java-sdk.md`、`references/langchain-sdk.md` 或 `references/eino-go-sdk.md`。
 
 ## 面向用户的进度
 
@@ -136,6 +138,7 @@ Region 优先级：用户明确指定 → 已安装 OneSuite Endpoint → 项目
 - **Spring AI Java SDK**：读取 `references/springai-java-sdk.md`，先运行 Java 项目检查、`preplan` 和不带 `--yes` 的资源计划，再将资源、Maven/Gradle 依赖、Spring 配置类和内容采集范围合并展示。用户回复"确认接入"后依次执行资源计划与 `apply --yes`，中间不重复确认。仅在 JDK 17+、唯一构建文件和唯一 Spring Boot 启动类条件满足时自动修改；已有 `ClsObservability`、多个启动类或手工 `ObservationRegistry` 接入时停止自动插入并给出合并方案。配置类必须注册到 Spring AI 实际使用的同一个 `ObservationRegistry`。AK/SK 在运行时从 Skill 凭证文件读取，绝不写入 Java 源码或构建文件。
 - **LangChain / LangGraph SDK**：读取 `references/langchain-sdk.md`，先运行 `inspect`、`preplan` 和不带 `--yes` 的资源计划，再将资源、依赖和代码改动合并展示。用户回复"确认接入"后依次执行资源计划与 `apply --yes`，中间不重复确认。Skill 在首个 chain、graph 或 agent 创建前加载 `setup()`；已有 SDK 初始化或既有 TracerProvider 时停止自动插入并给出合并方案，绝不覆盖现有 Provider。AK/SK 从 Skill 凭证文件读取并仅在内存中映射为 `CLS_SECRET_ID/CLS_SECRET_KEY`。内容采集默认 `truncate`，仅在用户明确提出时改为 `full` 或 `off`。
 - **Eino Go SDK**：读取 `references/eino-go-sdk.md`，先运行 `inspect` 和 `preplan`，再展示资源、`go get` 依赖与代码改动（`agentobs_setup.go`、入口 `defer agentobsShutdown()`）。用户回复"确认接入"后依次执行资源计划与 `apply --yes`，中间不重复确认。已有全局 callback Handler 或可观测初始化时停止自动插入并给出合并方案。`go build` 失败时自动回滚本次改动。AK/SK 从环境变量 `TENCENTCLOUD_SECRET_ID/KEY` 或 Skill 凭证文件读取，不写入源码或 `go.mod`。
+- **Python 探针（无侵入）**：读取 `references/python-agent.md`，先运行 `inspect` 和 `plan`（列出依赖升降级），再将资源、探针安装、启动方式（`agentobs-instrument <原命令>`）和内容采集范围合并展示。用户回复"确认接入"后依次执行资源计划与 `apply --yes`，中间不重复确认。不修改项目代码，不执行离线包内的 `install.sh`；AK/SK 只在 `run` 时于内存中映射为 `CLS_SECRET_ID/CLS_SECRET_KEY`。
 - **OneSuite Agent**：读取 `references/onesuite-pilot.md`，只在新接入、确认迁移或确认修复后运行 `scripts/install_onesuite_pilot.py`；用户点名某个 Agent 时只选择该 Agent，未点名时才让 OneSuite 自动探测，并先展示安装、Hook/插件、服务和权限影响。Windows 只生成官方 PowerShell 强鉴权命令，并先检查 PowerShell 是否可执行。
 - **DeepSeek Harness**：读取 `references/deepseek-harness.md`，先运行 `scripts/detect-dsh.sh`；若用户使用 DSH Desktop，先要求打开桌面应用并启动 Harness，再仅对检测到的 `desktop` profile 生成计划。内容采集默认开启，但安装计划必须展示采集范围并允许用户关闭。插件安装、重启和真实测试分别确认；桌面版只能由用户退出并重新打开应用，Skill 不会终止或拉起 Electron 进程。
 
@@ -143,7 +146,7 @@ Region 优先级：用户明确指定 → 已安装 OneSuite Endpoint → 项目
 
 本地配置完成后只能报告："安装/配置已完成，真实 Trace 尚未验证。"
 
-用户完成无敏感测试并回复"测试完成，请验证"后：Langfuse 运行 `scripts/verify_langfuse_trace.py`，Agent、DSH 和框架 SDK（含 Eino Go）运行 `scripts/verify_agent_traces.py`。必须确认 Trace 到达目标 Topic、根 Span 和父子关系完整、Agent/Service 正确、结果未截断，且 Trace 晚于本次安装或配置。OpenAI Agents、AgentScope Java 与 Spring AI Java 验证 `entry→agent→step→chat/tool`，AgentScope Python 与 Eino Go 验证 `agent→step(react round_N)→chat/tool`，LangChain / LangGraph 验证 `entry→agent→step→chain→chat/tool`；Eino Go 还要验证 `gen_ai.agent.type=eino`；Spring AI 还应验证 `gen_ai.agent.type=spring-ai` 及模型、Token 等关键字段，DSH 还要验证重启门禁、`gen_ai.agent.type` 和基础 Span 结构。
+用户完成无敏感测试并回复"测试完成，请验证"后：Langfuse 运行 `scripts/verify_langfuse_trace.py`，Agent、DSH、框架 SDK（含 Eino Go）和 Python 探针运行 `scripts/verify_agent_traces.py`。必须确认 Trace 到达目标 Topic、根 Span 和父子关系完整、Agent/Service 正确、结果未截断，且 Trace 晚于本次安装或配置。OpenAI Agents、AgentScope Java 与 Spring AI Java 验证 `entry→agent→step→chat/tool`，AgentScope Python 与 Eino Go 验证 `agent→step(react round_N)→chat/tool`，LangChain / LangGraph 验证 `entry→agent→step→chain→chat/tool`；Python 探针有 agent 层时验证 `entry→agent→step→…→chat/tool`，只直接调用模型 SDK 时验证 `chat`；Eino Go 还要验证 `gen_ai.agent.type=eino`；Spring AI 还应验证 `gen_ai.agent.type=spring-ai` 及模型、Token 等关键字段，DSH 还要验证重启门禁、`gen_ai.agent.type` 和基础 Span 结构。
 
 不能用服务运行、本地产生 TraceID 或 HTTP 成功代替 CLS SearchLog 回查。
 

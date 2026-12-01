@@ -42,6 +42,7 @@ FRAMEWORK_SDK_INTEGRATIONS = (
     "agentscope-java",
     "springai-java",
     "eino-go",
+    "python-agent",
 )
 
 ALL_INTEGRATIONS = (
@@ -119,7 +120,16 @@ INTEGRATION_ALIASES = {
     "openai agents": "openai-agents",
     "openai agent sdk": "openai-agents",
     "openai agents sdk": "openai-agents",
-    "openai sdk": "openai-agents",
+    "openai sdk": "python-agent",
+    "python-agent": "python-agent",
+    "python agent": "python-agent",
+    "python 探针": "python-agent",
+    "python探针": "python-agent",
+    "探针": "python-agent",
+    "无侵入": "python-agent",
+    "不改代码": "python-agent",
+    "agentobs-instrument": "python-agent",
+    "tencentcloud-agentobs-python-agent": "python-agent",
     "agentscope sdk": "agentscope",
     "agent scope": "agentscope",
     "agentscope java": "agentscope-java",
@@ -175,6 +185,8 @@ def display_name(integration: str) -> str:
         return "Eino Go SDK"
     if integration == "langchain":
         return "LangChain / LangGraph SDK"
+    if integration == "python-agent":
+        return "Python 探针（无侵入）"
     if integration == "dsh":
         return "DeepSeek Harness"
     return ONESUITE_DISPLAY_NAMES.get(integration, integration)
@@ -193,6 +205,8 @@ def default_application_name(integration: str) -> str:
         return "eino-go-observability"
     if integration == "langchain":
         return "langchain-observability"
+    if integration == "python-agent":
+        return "python-agent-observability"
     if integration == "dsh":
         return "deepseek-harness-agent-observability"
     if integration in ONESUITE_AGENT_INTEGRATIONS:
