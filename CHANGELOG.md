@@ -2,6 +2,13 @@
 
 本文件记录 `tencentcloud-agentobs-skill` 的版本变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [1.0.34]
+
+### Added
+
+- 支持 Pi Coding Agent 官方扩展与 SDK（`pi-sdk`，`tencentcloud-agentobs-sdk-pi@0.1.0`）：新增 `scripts/pi_sdk_integration.py`（`inspect` / `plan` / `apply --yes` / `run` / `local-verify`）与 `references/pi-sdk.md`，支持 `pi install` 扩展模式与 `createAgentObsExtension` 内嵌模式、冲突扩展提醒、内容采集范围提示及内存中 AK/SK 映射。
+- 路由与 Trace 验证支持 `pi-sdk`，校验 `entry→agent→step→chat/tool` 五层调用链。
+
 ## [1.0.32]
 
 ### Added

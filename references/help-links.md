@@ -63,6 +63,7 @@ STS 或 CLS API 返回 `UnauthorizedOperation` 时：
 - [Spring AI Java 腾讯云适配包](https://github.com/TencentCloud/tencentcloud-agentobs-sdk-springai-java)
 - [LangChain / LangGraph 腾讯云适配包](https://pypi.org/project/tencentcloud-agentobs-sdk-langchain/)
 - [Python 探针（无侵入）](https://pypi.org/project/tencentcloud-agentobs-python-agent/)
+- [Pi Coding Agent SDK / Extension](https://github.com/TencentCloud/tencentcloud-agentobs-sdk-pi)
 - [Eino Go 腾讯云适配包](https://github.com/TencentCloud/tencentcloud-agentobs-sdk-eino-go)（接入文档：[接入 Eino 数据](https://cloud.tencent.com/document/product/614/140838)）
 
 Skill 必须通过项目 Python 执行 `-m pip`，不能让用户从网页手动下载不明文件。

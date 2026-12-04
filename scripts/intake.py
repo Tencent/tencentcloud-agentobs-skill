@@ -199,15 +199,25 @@ def infer_project_integration(root: Path) -> dict[str, Any]:
         candidates.append("python-agent")
         evidence.append("Python 源码使用 Anthropic、LiteLLM、Google ADK、Claude Agent SDK 或 MCP，适合 Python 探针无侵入接入")
 
+    pi_sdk_detected = (
+        "@earendil-works/pi-coding-agent" in manifest_text
+        or "tencentcloud-agentobs-sdk-pi" in manifest_text
+        or "createAgentObsExtension" in source_text
+        or "@earendil-works/pi-coding-agent" in source_text
+    )
+    if pi_sdk_detected:
+        candidates.append("pi-sdk")
+        evidence.append("项目清单或源码中检测到 @earendil-works/pi-coding-agent / tencentcloud-agentobs-sdk-pi")
+
     # Framework SDK routes are more specific than the generic Langfuse/OTel
     # code route. A project may already contain Langfuse as another exporter;
     # that must not hide the framework-specific integration requested here.
-    if not (openai_agents_detected or agentscope_detected or agentscope_java_detected or springai_java_detected or langchain_detected or eino_go_detected or probe_only_detected) and (
+    if not (openai_agents_detected or agentscope_detected or agentscope_java_detected or springai_java_detected or langchain_detected or eino_go_detected or probe_only_detected or pi_sdk_detected) and (
         "langfuse" in manifest_text or "langfuse" in source_text
     ):
         candidates.append("langfuse")
         evidence.append("项目清单或源码中检测到 Langfuse")
-    elif not (openai_agents_detected or agentscope_detected or agentscope_java_detected or springai_java_detected or langchain_detected or eino_go_detected or probe_only_detected) and any(
+    elif not (openai_agents_detected or agentscope_detected or agentscope_java_detected or springai_java_detected or langchain_detected or eino_go_detected or probe_only_detected or pi_sdk_detected) and any(
         marker in manifest_text or marker in source_text
         for marker in (
             "openai",

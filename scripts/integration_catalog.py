@@ -43,6 +43,7 @@ FRAMEWORK_SDK_INTEGRATIONS = (
     "springai-java",
     "eino-go",
     "python-agent",
+    "pi-sdk",
 )
 
 ALL_INTEGRATIONS = (
@@ -130,6 +131,12 @@ INTEGRATION_ALIASES = {
     "不改代码": "python-agent",
     "agentobs-instrument": "python-agent",
     "tencentcloud-agentobs-python-agent": "python-agent",
+    "pi-sdk": "pi-sdk",
+    "pi sdk": "pi-sdk",
+    "pi extension": "pi-sdk",
+    "pi 扩展": "pi-sdk",
+    "tencentcloud-agentobs-sdk-pi": "pi-sdk",
+    "createagentobsextension": "pi-sdk",
     "agentscope sdk": "agentscope",
     "agent scope": "agentscope",
     "agentscope java": "agentscope-java",
@@ -187,6 +194,8 @@ def display_name(integration: str) -> str:
         return "LangChain / LangGraph SDK"
     if integration == "python-agent":
         return "Python 探针（无侵入）"
+    if integration == "pi-sdk":
+        return "Pi Coding Agent SDK / Extension"
     if integration == "dsh":
         return "DeepSeek Harness"
     return ONESUITE_DISPLAY_NAMES.get(integration, integration)
@@ -207,6 +216,8 @@ def default_application_name(integration: str) -> str:
         return "langchain-observability"
     if integration == "python-agent":
         return "python-agent-observability"
+    if integration == "pi-sdk":
+        return "pi-sdk-observability"
     if integration == "dsh":
         return "deepseek-harness-agent-observability"
     if integration in ONESUITE_AGENT_INTEGRATIONS:

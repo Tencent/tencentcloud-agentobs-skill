@@ -26,6 +26,7 @@ Skill 只安装固定版本，版本定义在脚本中并与下列文档一致�
 | OpenAI Agents / AgentScope / LangChain | `tencentcloud-agentobs-sdk-*`（`0.0.2` / `0.1.5` / `0.0.2`） | `scripts/framework_sdk_integration.py` |
 | AgentScope Java / Spring AI Java | Maven 坐标固定版本 | 对应 `*_java_integration.py` |
 | Python 探针 | `tencentcloud-agentobs-python-agent==0.1.0b5`（PyPI），或校验 SHA-256 后的 latest 离线包 | `scripts/python_agent_integration.py` |
+| Pi Coding Agent SDK / Extension | `tencentcloud-agentobs-sdk-pi@0.1.0`（`pi install` 扩展或 `npm install` 内嵌） | `scripts/pi_sdk_integration.py` |
 | Eino Go | `tencentcloud-agentobs-sdk-eino-go@v0.0.0-20261106122131-f06c2df11343` | `scripts/eino_go_integration.py` |
 
 包管理器子进程使用去除云凭证和 Langfuse 密钥后的环境变量运行，第三方安装脚本无法读取 AK/SK。
@@ -40,6 +41,7 @@ Skill 只安装固定版本，版本定义在脚本中并与下列文档一致�
 - **Spring AI Java SDK**：读取 `references/springai-java-sdk.md`。合并展示资源、依赖、Spring 配置类和内容采集范围。仅在 JDK 17+、唯一构建文件和唯一 Spring Boot 启动类时自动修改；配置类必须注册到 Spring AI 实际使用的同一个 `ObservationRegistry`。AK/SK 运行时读取，绝不写入源码或构建文件。
 - **LangChain / LangGraph SDK**：读取 `references/langchain-sdk.md`。在首个 chain、graph 或 agent 创建前加载 `setup()`；已有 SDK 初始化或既有 TracerProvider 时停止自动插入，绝不覆盖现有 Provider。
 - **Python 探针（无侵入）**：读取 `references/python-agent.md`。`inspect`、`plan` 后合并展示资源、探针安装、依赖升降级、启动方式和内容采集范围；确认后 `apply --yes` 安装，`local-verify` 检查初始化，再经用户确认用 `run` 启动并测试。
+- **Pi Coding Agent SDK / Extension**：读取 `references/pi-sdk.md`。`inspect`、`plan` 后合并展示资源、扩展/依赖安装命令、冲突扩展提示与内容采集范围；确认后 `apply --yes` 安装，可先 `console` 导出 `local-verify`，再通过 `run` 上报 CLS 并用 `verify_agent_traces.py --integration pi-sdk` 回查。
 - **OneSuite Agent**：读取 `references/onesuite-pilot.md`。只在新接入、确认迁移或确认修复后运行 `scripts/install_onesuite_pilot.py`。用户点名 Agent 时只装该 Agent；未点名时按已校验安装包里的 `agents.d` 规则列出本机 Agent，让用户多选（DSH 隐藏，走插件）。计划展示版本、校验状态、本机变更和风险；用户确认后生成脚本，用户执行后回复“已安装”，再运行 `--verify-installation` 和 Trace 回查。
 - **DeepSeek Harness**：读取 `references/deepseek-harness.md`，先运行 `scripts/detect-dsh.sh`。DSH Desktop 需先打开桌面应用并启动 Harness，只对检测到的 `desktop` profile 生成计划。内容采集默认开启，计划必须展示采集范围并允许关闭。插件安装、重启和真实测试分别确认；桌面版只能由用户退出并重新打开应用。
 

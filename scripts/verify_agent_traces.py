@@ -242,7 +242,7 @@ def evaluate_framework_identity(
         {"entry", "agent", "step", "chain", "chat"}
         if integration == "langchain"
         else {"entry", "agent", "step", "chat"}
-        if integration in {"openai-agents", "agentscope-java", "springai-java"}
+        if integration in {"openai-agents", "agentscope-java", "springai-java", "pi-sdk"}
         else {"agent", "step", "chat"}
     )
     if integration == "python-agent":
@@ -358,7 +358,7 @@ def evaluate_framework_identity(
             ),
         }
     if not structure_match:
-        expected = "entry→agent→step→chain→chat/tool" if integration == "langchain" else "entry→agent→step→chat/tool" if integration in {"openai-agents", "agentscope-java", "springai-java", "python-agent"} else "agent→step→chat/tool"
+        expected = "entry→agent→step→chain→chat/tool" if integration == "langchain" else "entry→agent→step→chat/tool" if integration in {"openai-agents", "agentscope-java", "springai-java", "python-agent", "pi-sdk"} else "agent→step→chat/tool"
         return {
             **base,
             "verified": False,
