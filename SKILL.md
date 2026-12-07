@@ -18,7 +18,7 @@ description: 腾讯云 Agent 可观测 Skill 支持 Langfuse SDK、OpenAI Agents
 #### 接下来会发生什么
 
 1. 先识别 Agent 类型（本机 AI Agent、Python / Java / Go 框架项目或 Langfuse），并检查是否已接入；已接入就直接验证或修复，不重复安装。
-2. 未接入时，引导你配置 SecretId/SecretKey 强鉴权凭证，确认资源计划后完成接入。
+2. 未接入时，引导你配置 SecretId/SecretKey 强鉴权凭证（Python 探针也可选 CLS API Key），确认资源计划后完成接入。
 3. 你执行一次无敏感测试后，Skill 回查 CLS Trace；上报成功且调用链完整后报告接入成功。
 
 #### 你需要做什么
@@ -43,7 +43,7 @@ description: 腾讯云 Agent 可观测 Skill 支持 Langfuse SDK、OpenAI Agents
 
 ## 使用前提
 
-OneSuite 在 macOS/Linux 使用 Shell 安装器，在 Windows 使用官方 PowerShell 安装器；DeepSeek Harness 专用插件路径支持 DSH CLI（`web`、`headless`、`harness`）以及 DSH Desktop（`desktop`）。现有接入路径均只使用 SecretId/SecretKey 强鉴权；安装后需新开终端或重启目标 Agent，并执行测试会话。Langfuse 代码接入可使用标准 OTLP，但仍需按项目运行时完成验证。
+OneSuite 在 macOS/Linux 使用 Shell 安装器，在 Windows 使用官方 PowerShell 安装器；DeepSeek Harness 专用插件路径支持 DSH CLI（`web`、`headless`、`harness`）以及 DSH Desktop（`desktop`）。现有接入路径使用 SecretId/SecretKey 强鉴权；Python 探针额外支持 CLS API Key 鉴权（`--auth api-key`，与 SecretId/SecretKey 二选一，仅在地域已支持时可用）。安装后需新开终端或重启目标 Agent，并执行测试会话。Langfuse 代码接入可使用标准 OTLP，但仍需按项目运行时完成验证。
 
 OpenAI Agents SDK、AgentScope Python SDK 和 LangChain / LangGraph SDK 属于 Python 代码接入，支持 macOS、Linux 和 Windows。Skill 自动选择项目 Python 与虚拟环境；OpenAI 与 LangChain 内容采集均默认 `truncate`，用户明确提出时才改为 `full` 或 `off`。LangChain 的初始化必须早于创建 chain、graph 或 agent，且不覆盖已有可观测初始化。
 
@@ -125,7 +125,7 @@ Region 优先级：用户明确指定 → 已安装 OneSuite Endpoint → 项目
 
 ### 1. 凭证与环境
 
-运行 `scripts/check_env.py`、`scripts/validate_credentials.py` 和 `scripts/check_sdk_capabilities.py`。只有 STS 有效且 SDK 兼容才继续云端操作。
+运行 `scripts/check_env.py`、`scripts/validate_credentials.py` 和 `scripts/check_sdk_capabilities.py`。只有 STS 有效且 SDK 兼容才继续云端操作。Python 探针使用 `--auth api-key` 时不执行 STS，改由探针初始化（`local-verify`）与真实 Trace 回读校验。
 
 凭证能否复用取决于**实际上传进程**是否已继承变量；OneSuite 后台服务与 DSH 进程都要单独验证。默认凭证文件为 `<Skill目录>/.credentials/credentials.env`；只在新文件不存在时兼容旧路径。Skill 不主动读取或执行 `~/.zshrc`，不读取项目 `.env`，也不要求用户在聊天中粘贴密钥。详细引导读取 `references/credential-setup.md`。
 
@@ -142,7 +142,7 @@ Region 优先级：用户明确指定 → 已安装 OneSuite Endpoint → 项目
 - **Spring AI Java SDK**：读取 `references/springai-java-sdk.md`，先运行 Java 项目检查、`preplan` 和不带 `--yes` 的资源计划，再将资源、Maven/Gradle 依赖、Spring 配置类和内容采集范围合并展示。用户回复"确认接入"后依次执行资源计划与 `apply --yes`，中间不重复确认。仅在 JDK 17+、唯一构建文件和唯一 Spring Boot 启动类条件满足时自动修改；已有 `ClsObservability`、多个启动类或手工 `ObservationRegistry` 接入时停止自动插入并给出合并方案。配置类必须注册到 Spring AI 实际使用的同一个 `ObservationRegistry`。AK/SK 在运行时从 Skill 凭证文件读取，绝不写入 Java 源码或构建文件。
 - **LangChain / LangGraph SDK**：读取 `references/langchain-sdk.md`，先运行 `inspect`、`preplan` 和不带 `--yes` 的资源计划，再将资源、依赖和代码改动合并展示。用户回复"确认接入"后依次执行资源计划与 `apply --yes`，中间不重复确认。Skill 在首个 chain、graph 或 agent 创建前加载 `setup()`；已有 SDK 初始化或既有 TracerProvider 时停止自动插入并给出合并方案，绝不覆盖现有 Provider。AK/SK 从 Skill 凭证文件读取并仅在内存中映射为 `CLS_SECRET_ID/CLS_SECRET_KEY`。内容采集默认 `truncate`，仅在用户明确提出时改为 `full` 或 `off`。
 - **Eino Go SDK**：读取 `references/eino-go-sdk.md`，先运行 `inspect` 和 `preplan`，再展示资源、`go get` 依赖与代码改动（`agentobs_setup.go`、入口 `defer agentobsShutdown()`）。用户回复"确认接入"后依次执行资源计划与 `apply --yes`，中间不重复确认。已有全局 callback Handler 或可观测初始化时停止自动插入并给出合并方案。`go build` 失败时自动回滚本次改动。AK/SK 从环境变量 `TENCENTCLOUD_SECRET_ID/KEY` 或 Skill 凭证文件读取，不写入源码或 `go.mod`。
-- **Python 探针（无侵入）**：读取 `references/python-agent.md`，先运行 `inspect` 和 `plan`（列出依赖升降级），再将资源、探针安装、启动方式（`agentobs-instrument <原命令>`）和内容采集范围合并展示。用户回复"确认接入"后依次执行资源计划与 `apply --yes`，中间不重复确认。不修改项目代码，不执行离线包内的 `install.sh`；AK/SK 只在 `run` 时于内存中映射为 `CLS_SECRET_ID/CLS_SECRET_KEY`。
+- **Python 探针（无侵入）**：读取 `references/python-agent.md`，先运行 `inspect` 和 `plan`（列出依赖升降级），再将资源、探针安装、启动方式（`agentobs-instrument <原命令>`）、鉴权方式（`--auth secret` 用 AK/SK，`--auth api-key` 用 `CLS_API_KEY`）和内容采集范围合并展示。用户回复"确认接入"后依次执行资源计划与 `apply --yes`，中间不重复确认。不修改项目代码，不执行离线包内的 `install.sh`；凭证只在 `run` 时于内存中映射为 `CLS_SECRET_ID/CLS_SECRET_KEY` 或 `CLS_API_KEY`。
 - **Pi Coding Agent SDK / Extension（`pi-sdk`）**：读取 `references/pi-sdk.md`，先运行 `inspect` 和 `plan`，合并展示资源、扩展/依赖安装命令、冲突扩展提示和内容采集范围（默认开启）。用户回复"确认接入"后依次执行资源计划与 `apply --yes`，安装子进程不继承云凭证；AK/SK 只在 `run` 时于内存中映射为 `CLS_SECRET_ID/CLS_SECRET_KEY`。
 - **OneSuite Agent**：读取 `references/onesuite-pilot.md`，只在新接入、确认迁移或确认修复后运行 `scripts/install_onesuite_pilot.py`；用户点名某个 Agent 时只选择该 Agent，未点名时才让 OneSuite 自动探测，并先展示安装、Hook/插件、服务和权限影响。Windows 只生成官方 PowerShell 强鉴权命令，并先检查 PowerShell 是否可执行。
 - **DeepSeek Harness**：读取 `references/deepseek-harness.md`，先运行 `scripts/detect-dsh.sh`；若用户使用 DSH Desktop，先要求打开桌面应用并启动 Harness，再仅对检测到的 `desktop` profile 生成计划。内容采集默认开启，但安装计划必须展示采集范围并允许用户关闭。插件安装、重启和真实测试分别确认；桌面版只能由用户退出并重新打开应用，Skill 不会终止或拉起 Electron 进程。

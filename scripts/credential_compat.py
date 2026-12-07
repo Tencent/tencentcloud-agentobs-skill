@@ -16,10 +16,11 @@ from typing import Mapping, MutableMapping, Tuple
 TENCENT_KEYS = ("TENCENTCLOUD_SECRET_ID", "TENCENTCLOUD_SECRET_KEY")
 DSH_KEYS = ("CLS_SECRET_ID", "CLS_SECRET_KEY")
 TOKEN_KEY = "TENCENTCLOUD_TOKEN"
+API_KEY_KEY = "CLS_API_KEY"
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CREDENTIAL_FILE = SKILL_ROOT / ".credentials" / "credentials.env"
 LEGACY_CREDENTIAL_FILE = Path("~/.config/tencentcloud-cls-agent-obs/credentials.env")
-_ALLOWED_FILE_KEYS = set(TENCENT_KEYS + DSH_KEYS + (TOKEN_KEY,))
+_ALLOWED_FILE_KEYS = set(TENCENT_KEYS + DSH_KEYS + (TOKEN_KEY, API_KEY_KEY))
 _ENV_KEY_PATTERN = re.compile(r"^[A-Z_][A-Z0-9_]*$")
 _MAX_CREDENTIAL_FILE_BYTES = 16 * 1024
 
@@ -229,6 +230,7 @@ SENSITIVE_ENV_KEYS = frozenset(
     + DSH_KEYS
     + (
         TOKEN_KEY,
+        API_KEY_KEY,
         "LANGFUSE_SECRET_KEY",
         "LANGFUSE_PUBLIC_KEY",
         "ONESUITE_PILOT_CLS_SECRET_ID",
@@ -333,6 +335,55 @@ def apply_framework_sdk_environment(
     environment["CLS_SECRET_ID"] = secret_id
     environment["CLS_SECRET_KEY"] = secret_key
     return source
+
+
+def resolve_api_key(
+    environment: Mapping[str, str] | None = None,
+    credential_file: Path | None = None,
+) -> tuple[str, str]:
+    """Resolve a CLS API Key from the process env or the private credential file."""
+    process_environment = environment if environment is not None else os.environ
+    api_key = process_environment.get(API_KEY_KEY)
+    if api_key:
+        return api_key, "process environment"
+    file_values = read_credential_file(credential_file) if environment is None else {}
+    if file_values.get(API_KEY_KEY):
+        return (
+            file_values[API_KEY_KEY],
+            f"credential file: {_selected_credential_file(credential_file)}",
+        )
+    raise CredentialConfigurationError(
+        f"Missing {API_KEY_KEY} in the process environment or "
+        f"{credential_file or credential_file_path()}"
+    )
+
+
+def apply_python_probe_environment(
+    auth: str = "secret",
+    target: MutableMapping[str, str] | None = None,
+) -> str:
+    """Map the Skill's credentials to the Python probe runtime env in memory.
+
+    ``auth="secret"`` maps SecretId/SecretKey to ``CLS_SECRET_ID/CLS_SECRET_KEY``;
+    ``auth="api-key"`` maps a CLS API Key to ``CLS_API_KEY`` and removes the pair.
+    """
+    if auth == "api-key":
+        api_key, source = resolve_api_key()
+        environment = target if target is not None else os.environ
+        environment[API_KEY_KEY] = api_key
+        environment.pop("CLS_SECRET_ID", None)
+        environment.pop("CLS_SECRET_KEY", None)
+        return source
+    if auth == "secret":
+        secret_id, secret_key, source = resolve_credential_pair("python-agent")
+        environment = target if target is not None else os.environ
+        environment["CLS_SECRET_ID"] = secret_id
+        environment["CLS_SECRET_KEY"] = secret_key
+        environment.pop(API_KEY_KEY, None)
+        return source
+    raise CredentialConfigurationError(
+        f"Python probe auth must be 'secret' or 'api-key', got {auth!r}"
+    )
 
 
 def dsh_runtime_mapping_expressions() -> tuple[str, str]:

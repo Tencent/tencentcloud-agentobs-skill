@@ -36,15 +36,16 @@ PyPI 不可达或用户要求离线安装时使用 `--source offline`。第三�
 python <Skill目录>/scripts/python_agent_integration.py inspect --project-dir <项目>
 python <Skill目录>/scripts/python_agent_integration.py plan  --project-dir <项目> [--source offline]
 python <Skill目录>/scripts/python_agent_integration.py apply --project-dir <项目> [--source offline] --yes
-python <Skill目录>/scripts/python_agent_integration.py local-verify --project-dir <项目> --region <Region> --topic-id <TopicID> --service-name <应用名>
-python <Skill目录>/scripts/python_agent_integration.py run --project-dir <项目> --region <Region> --topic-id <TopicID> --service-name <应用名> [--content-mode off] -- python app.py
+python <Skill目录>/scripts/python_agent_integration.py local-verify --project-dir <项目> --region <Region> --topic-id <TopicID> --service-name <应用名> [--auth secret|api-key]
+python <Skill目录>/scripts/python_agent_integration.py run --project-dir <项目> --region <Region> --topic-id <TopicID> --service-name <应用名> [--auth secret|api-key] [--content-mode off] -- python app.py
 ```
 
 ## 凭证与配置
 
-- 探针只认 `CLS_REGION`、`CLS_SECRET_ID/KEY`、`CLS_TRACE_TOPIC_ID`、`OTEL_SERVICE_NAME`。`run` 在内存中把 Skill 凭证（`TENCENTCLOUD_SECRET_ID/KEY` 或 Skill 凭证文件）映射为 `CLS_SECRET_ID/KEY`，不写入任何文件。
+- 探针认 `CLS_REGION`、`CLS_TRACE_TOPIC_ID`、`OTEL_SERVICE_NAME`，鉴权用 `CLS_SECRET_ID/KEY` 或 `CLS_API_KEY`（二选一）。`run` 在内存中把 Skill 凭证映射为探针变量，不写入任何文件。
+- 鉴权由 `--auth` 选择：`secret`（默认）把 `TENCENTCLOUD_SECRET_ID/KEY` 或 Skill 凭证文件映射为 `CLS_SECRET_ID/KEY`；`api-key` 把 `CLS_API_KEY` 从进程环境或 Skill 凭证文件读入并写入探针进程，同时移除 SecretId/SecretKey。API Key 仅在地域已支持时可用。
 - 用户自行长期运行（服务、容器、CI）时，在其部署环境中设置上述变量并用 `agentobs-instrument <原命令>` 启动；建议使用只有 `cls:PushLog` 权限的子账号。直接运行 `agentobs-instrument` 而不设置这些变量时，探针不启动并在 stderr 提示缺少哪一项。
-- 凭证只用 SecretId/SecretKey；`run` 会忽略进程中的 `CLS_API_KEY`。
+- `api-key` 鉴权不做 STS 校验，真实可用性以 `local-verify` 和 `run` 后的 Trace 回读为准。
 - macOS 上 `run` 默认设置 `no_proxy='*'`（gunicorn fork 兼容）；pip 子进程不继承云凭证。
 
 ## 内容采集

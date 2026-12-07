@@ -2,6 +2,12 @@
 
 本文件记录 `tencentcloud-agentobs-skill` 的版本变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [1.0.37]
+
+### Added
+
+- Python 探针（`python-agent`）新增 CLS API Key 鉴权：`scripts/python_agent_integration.py` 的 `local-verify` / `run` 增加 `--auth secret|api-key`，`api-key` 把 `CLS_API_KEY` 从进程环境或 Skill 凭证文件映射到探针进程，`secret`（默认）仍映射 `CLS_SECRET_ID/CLS_SECRET_KEY`；`check_env.py` 同步支持 `--auth api-key` 的凭证可见性检查。
+
 ## [1.0.34]
 
 ### Added

@@ -27,7 +27,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from credential_compat import (  # noqa: E402
     CredentialConfigurationError,
-    apply_framework_sdk_environment,
+    apply_python_probe_environment,
     credential_file_path,
     scrubbed_environment,
 )
@@ -46,6 +46,7 @@ DISTRO_MODULE = "tencentcloud.agentobs.distro"
 MIN_PYTHON = (3, 10)
 MAX_PYTHON_MINOR = 14
 CONTENT_MODES = {"on": "SPAN_ONLY", "off": "NO_CONTENT"}
+AUTH_MODES = ("secret", "api-key")
 SUPPORTED_FRAMEWORKS = {
     "openai-agents": ("openai-agents", r"(?m)^\s*(?:from\s+agents\s+import|import\s+agents(?:\s|$))"),
     "langchain": ("langchain", r"(?m)^\s*(?:from|import)\s+lang(?:chain|graph)"),
@@ -167,6 +168,7 @@ def inspect(args: argparse.Namespace) -> dict[str, Any]:
         "probe_installed_version": current,
         "probe_target_version": PACKAGE_VERSION,
         "credential_file": str(credential_file_path()),
+        "auth": getattr(args, "auth", "secret"),
         "writes_performed": [],
     }
 
@@ -309,14 +311,13 @@ def apply(args: argparse.Namespace) -> dict[str, Any]:
 
 def runtime_environment(args: argparse.Namespace, status_file: Path | None) -> tuple[dict[str, str], str]:
     environment = dict(os.environ)
-    source = apply_framework_sdk_environment(INTEGRATION, environment)
+    source = apply_python_probe_environment(getattr(args, "auth", "secret"), environment)
     environment.update({
         "CLS_REGION": args.region,
         "CLS_TRACE_TOPIC_ID": args.topic_id,
         "OTEL_SERVICE_NAME": args.service_name,
         "OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT": CONTENT_MODES[args.content_mode],
     })
-    environment.pop("CLS_API_KEY", None)
     if sys.platform == "darwin":
         environment.setdefault("no_proxy", "*")
     if status_file:
@@ -340,6 +341,7 @@ def local_verify(args: argparse.Namespace) -> dict[str, Any]:
         "status": "local_check_passed" if ok else "failed",
         "integration": INTEGRATION,
         "python": str(python),
+        "auth": getattr(args, "auth", "secret"),
         "probe_version": status.get("version"),
         "probe_initialized": bool(status.get("initialized")),
         "probe_error": status.get("error"),
@@ -370,6 +372,7 @@ def run(args: argparse.Namespace) -> None:
     print(json.dumps({
         "status": "starting",
         "integration": INTEGRATION,
+        "auth": getattr(args, "auth", "secret"),
         "not_before_ms": started_ms,
         "service_name": args.service_name,
         "status_file": str(status_file),
@@ -397,6 +400,7 @@ def main() -> None:
     def common(p: argparse.ArgumentParser) -> None:
         p.add_argument("--project-dir", default=".")
         p.add_argument("--python")
+        p.add_argument("--auth", choices=AUTH_MODES, default="secret")
 
     def runtime(p: argparse.ArgumentParser) -> None:
         common(p)
