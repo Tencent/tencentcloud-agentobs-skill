@@ -361,14 +361,19 @@ def resolve_api_key(
 def apply_python_probe_environment(
     auth: str = "secret",
     target: MutableMapping[str, str] | None = None,
+    api_key: str | None = None,
 ) -> str:
     """Map the Skill's credentials to the Python probe runtime env in memory.
 
     ``auth="secret"`` maps SecretId/SecretKey to ``CLS_SECRET_ID/CLS_SECRET_KEY``;
-    ``auth="api-key"`` maps a CLS API Key to ``CLS_API_KEY`` and removes the pair.
+    ``auth="api-key"`` maps a request-provided CLS API Key or the stored API Key
+    to ``CLS_API_KEY`` and removes the pair.
     """
     if auth == "api-key":
-        api_key, source = resolve_api_key()
+        if api_key:
+            source = "request-provided API Key"
+        else:
+            api_key, source = resolve_api_key()
         environment = target if target is not None else os.environ
         environment[API_KEY_KEY] = api_key
         environment.pop("CLS_SECRET_ID", None)

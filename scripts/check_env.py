@@ -14,8 +14,8 @@ from typing import Optional
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from credential_compat import (
     CredentialConfigurationError,
+    apply_python_probe_environment,
     credential_file_path,
-    resolve_api_key,
     resolve_credential_pair,
 )
 from integration_catalog import (
@@ -115,6 +115,7 @@ def main() -> None:
     parser.add_argument("--runtime", choices=("python", "typescript"))
     parser.add_argument("--temporary-credential", action="store_true")
     parser.add_argument("--auth", choices=("secret", "api-key"), default="secret")
+    parser.add_argument("--api-key", help="Prompt-provided CLS API Key; never printed")
     parser.add_argument("--configured-recheck", action="store_true")
     parser.add_argument(
         "--host-mode",
@@ -127,6 +128,8 @@ def main() -> None:
         parser.error("--runtime is only valid when --integration=langfuse")
     if args.integration != "python-agent" and args.auth == "api-key":
         parser.error("--auth api-key is only valid when --integration=python-agent")
+    if args.api_key and args.auth != "api-key":
+        parser.error("--api-key is only valid when --auth=api-key")
 
     project_dir = Path(args.project_dir).expanduser().resolve()
     if args.integration == "langfuse" and not args.runtime:
@@ -147,7 +150,10 @@ def main() -> None:
     resolved_api_key = ""
     try:
         if args.integration == "python-agent" and args.auth == "api-key":
-            resolved_api_key, credential_source = resolve_api_key()
+            credential_source = apply_python_probe_environment(
+                "api-key", api_key=args.api_key
+            )
+            resolved_api_key = os.environ.get("CLS_API_KEY", "")
         else:
             resolved_secret_id, resolved_secret_key, credential_source = resolve_credential_pair(args.integration)
         credentials_ready = True

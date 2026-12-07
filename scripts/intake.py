@@ -28,6 +28,8 @@ REGION_GUIDE_URL = "https://cloud.tencent.com/document/product/436/6224"
 REGION_FALLBACK_GUIDE_URL = "https://cloud.tencent.com/document/product/213/6091"
 TASK_MODES = {"integrate", "ensure", "verify", "analyze", "discover"}
 REQUEST_FIELD_LABELS = (
+    "Agent类型",
+    "agent type",
     "接入方式",
     "接入类型",
     "integration",
@@ -39,6 +41,14 @@ REQUEST_FIELD_LABELS = (
     "日志集名称",
     "日志集",
     "logset name",
+    "日志主题 ID",
+    "日志主题ID",
+    "日志主题",
+    "topic id",
+    "鉴权方式",
+    "auth mode",
+    "API Key",
+    "api key",
 )
 
 
@@ -318,7 +328,7 @@ def resolve_integration_hint(value: str) -> str | None:
 
 
 def request_hints(request_text: str | None) -> dict[str, str | None]:
-    """Extract only non-secret, user-supplied routing and resource hints."""
+    """Extract user-supplied routing hints without echoing the API Key value."""
     text = (request_text or "").strip()
     if not text:
         return {
@@ -326,8 +336,14 @@ def request_hints(request_text: str | None) -> dict[str, str | None]:
             "region": None,
             "application_name": None,
             "logset_name": None,
+            "topic_id": None,
+            "auth_mode": None,
+            "api_key_present": None,
+            "api_key_fingerprint": None,
         }
-    integration_value = labeled_request_value(text, ("接入方式", "接入类型", "integration"))
+    integration_value = labeled_request_value(
+        text, ("Agent类型", "agent type", "接入方式", "接入类型", "integration")
+    )
     integration = resolve_integration_hint(integration_value) if integration_value else None
     if not integration:
         # URLs are Skill discovery inputs, not integration names.
@@ -337,11 +353,32 @@ def request_hints(request_text: str | None) -> dict[str, str | None]:
     if not region_value:
         region_match = re.search(r"(?<![a-z0-9-])(ap-[a-z0-9-]+)(?![a-z0-9-])", text.lower())
         region_value = region_match.group(1) if region_match else None
+    auth_value = labeled_request_value(text, ("鉴权方式", "auth mode"))
+    normalized_auth = auth_value.strip().lower() if auth_value else ""
+    if normalized_auth in {"api key", "api-key", "apikey"}:
+        auth_mode = "api-key"
+    elif normalized_auth in {"secret", "ak/sk", "aksk", "secretid/secretkey"}:
+        auth_mode = "secret"
+    else:
+        auth_mode = None
+    api_key_value = labeled_request_value(text, ("API Key", "api key"))
+    api_key_present = bool(api_key_value)
+    api_key_fingerprint = (
+        f"{api_key_value[:8]}…{api_key_value[-4:]}"
+        if api_key_value and len(api_key_value) > 12
+        else None
+    )
     return {
         "integration": integration,
         "region": region_value.lower() if region_value else None,
         "application_name": labeled_request_value(text, ("应用名称", "应用名", "application name")),
         "logset_name": labeled_request_value(text, ("日志集名称", "日志集", "logset name")),
+        "topic_id": labeled_request_value(
+            text, ("日志主题 ID", "日志主题ID", "日志主题", "topic id")
+        ),
+        "auth_mode": auth_mode,
+        "api_key_present": str(api_key_present) if text else None,
+        "api_key_fingerprint": api_key_fingerprint,
     }
 
 
@@ -600,6 +637,17 @@ def intake(
         question = region["question"]
 
     status = "ready_for_preflight" if integration and region["status"] == "resolved" else "needs_input"
+    if (
+        status == "ready_for_preflight"
+        and hints["auth_mode"] == "api-key"
+        and integration != "python-agent"
+    ):
+        display = display_name(integration) if integration else "当前接入方式"
+        question = (
+            "该接入方式当前只支持 SecretId/SecretKey，不支持 CLS API Key。"
+            f"请为 {display} 提供完整 AK/SK；Python 探针可继续使用 prompt 中的 API Key。"
+        )
+        status = "needs_input"
     mode = task_mode["value"]
     if status == "ready_for_preflight" and mode == "analyze":
         status = "ready_for_analysis"
@@ -622,6 +670,10 @@ def intake(
         "resource_hints": {
             "application_name": hints["application_name"],
             "logset_name": hints["logset_name"],
+            "topic_id": hints["topic_id"],
+            "auth_mode": hints["auth_mode"],
+            "api_key_present": hints["api_key_present"],
+            "api_key_fingerprint": hints["api_key_fingerprint"],
         },
         "region": region.get("value"),
         "region_status": region["status"],

@@ -13,7 +13,7 @@ SKILL.md 路由到具体接入方式后读取本文件对应小节。所有方�
 - **Python 探针（无侵入）**：Linux、macOS 的 Python 3.10–3.14。不改代码，探针装入项目 Python 后用 `agentobs-instrument` 启动原命令；默认采集对话内容，确认前必须展示采集范围。
 - **Langfuse 代码接入**：使用标准 OTLP，仍需按项目运行时完成验证。
 
-所有路径使用 SecretId/SecretKey 强鉴权；Python 探针额外支持 CLS API Key 鉴权（`--auth api-key`，与 SecretId/SecretKey 二选一）。安装后需新开终端或重启目标 Agent，再执行测试会话。
+所有路径使用 SecretId/SecretKey 强鉴权；Python 探针额外支持 CLS API Key 鉴权（`--auth api-key`，与 SecretId/SecretKey 二选一），并可直接解析控制台 AI 接入 prompt 中的 API Key。安装后需新开终端或重启目标 Agent，再执行测试会话。
 
 ## 依赖版本
 

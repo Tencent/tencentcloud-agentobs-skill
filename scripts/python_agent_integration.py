@@ -311,7 +311,11 @@ def apply(args: argparse.Namespace) -> dict[str, Any]:
 
 def runtime_environment(args: argparse.Namespace, status_file: Path | None) -> tuple[dict[str, str], str]:
     environment = dict(os.environ)
-    source = apply_python_probe_environment(getattr(args, "auth", "secret"), environment)
+    source = apply_python_probe_environment(
+        getattr(args, "auth", "secret"),
+        environment,
+        api_key=getattr(args, "api_key", None),
+    )
     environment.update({
         "CLS_REGION": args.region,
         "CLS_TRACE_TOPIC_ID": args.topic_id,
@@ -401,6 +405,7 @@ def main() -> None:
         p.add_argument("--project-dir", default=".")
         p.add_argument("--python")
         p.add_argument("--auth", choices=AUTH_MODES, default="secret")
+        p.add_argument("--api-key", help="Prompt-provided CLS API Key; never printed")
 
     def runtime(p: argparse.ArgumentParser) -> None:
         common(p)
@@ -421,6 +426,8 @@ def main() -> None:
     runtime(run_parser)
     run_parser.add_argument("command_args", nargs=argparse.REMAINDER)
     args = parser.parse_args()
+    if args.api_key and args.auth != "api-key":
+        parser.error("--api-key is only valid when --auth=api-key")
     try:
         if args.command == "inspect":
             emit(inspect(args))

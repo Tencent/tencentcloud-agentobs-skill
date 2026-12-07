@@ -2,6 +2,14 @@
 
 本文件记录 `tencentcloud-agentobs-skill` 的版本变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [1.0.38]
+
+### Added
+
+- 控制台 AI 接入 prompt 可直接携带 `Agent类型`、`日志主题 ID`、`鉴权方式` 和 `API Key`；`intake.py` 解析这些字段并只回显 API Key 是否存在与脱敏指纹。
+- Python 探针的 `local-verify` / `run` 支持 `--api-key`，prompt 中的 CLS API Key 只在运行时映射为探针进程环境，不写入凭证文件、Shell 配置或项目代码；`check_env.py` 同步支持该运行时凭证来源。
+- 非 Python 探针收到 API Key 时明确要求改用 SecretId/SecretKey，避免误宣称 DeepSeek Harness 等路径支持 API Key。
+
 ## [1.0.37]
 
 ### Added

@@ -4,14 +4,14 @@
 
 ## 给用户的处理原则
 
-- 不要求用户在聊天中发送 `SecretId`、`SecretKey`、`TENCENTCLOUD_TOKEN` 或 `CLS_API_KEY`。
+- 不要求用户在聊天中发送 `SecretId`、`SecretKey`、`TENCENTCLOUD_TOKEN`。唯一例外是控制台生成的 AI 接入 prompt 自带 `CLS_API_KEY`：仅限 Python 探针使用，解析后只作为运行时内存凭证，不落盘、不回显。
 - WorkBuddy、CodeBuddy 等桌面 Agent 使用 Skill 专属凭证文件；不要让用户在另一个 Terminal 中 `export` 后回到已经运行的 Agent。
 - 不建议把真实凭证写入 `~/.zshenv`、`~/.zshrc`、`~/.bash_profile`、项目 `.env` 或代码仓库。桌面 Agent 默认使用 Skill 自身的专属凭证文件，打包时必须排除真实文件。
 - 当前进程环境变量仍然支持 Shell、CLI、容器和 CI 场景。
 - 项目目录不会“读取”或“复用” Shell 密钥；实际复用者是运行 Skill 的当前进程及其子进程。只有在同一终端加载变量后再启动 Codex/CLI，变量才会被继承。
 - 不读取、不解析、不 `source` 用户的 `~/.zshrc` 等 Shell 启动文件。即使文件中存在密钥，只要当前进程看不到，就按凭证不可见处理。
 - Region 来自用户 Prompt，由脚本 `--region` 参数传入；用户无需重复设置 `CLS_DEFAULT_REGION`。
-- TopicID 由资源脚本自动取得，不要求用户提供。
+- TopicID 通常由资源脚本自动取得；控制台生成的 AI 接入 prompt 已提供 `日志主题 ID` 时，必须精确使用该值。
 
 ## 凭证缺失时的标准引导
 
