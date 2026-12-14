@@ -14,8 +14,8 @@ from typing import Optional
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from credential_compat import (
     CredentialConfigurationError,
-    apply_python_probe_environment,
     credential_file_path,
+    resolve_api_key,
     resolve_credential_pair,
 )
 from integration_catalog import (
@@ -126,8 +126,6 @@ def main() -> None:
 
     if args.integration != "langfuse" and args.runtime:
         parser.error("--runtime is only valid when --integration=langfuse")
-    if args.integration != "python-agent" and args.auth == "api-key":
-        parser.error("--auth api-key is only valid when --integration=python-agent")
     if args.api_key and args.auth != "api-key":
         parser.error("--api-key is only valid when --auth=api-key")
 
@@ -149,11 +147,12 @@ def main() -> None:
     resolved_secret_key = ""
     resolved_api_key = ""
     try:
-        if args.integration == "python-agent" and args.auth == "api-key":
-            credential_source = apply_python_probe_environment(
-                "api-key", api_key=args.api_key
-            )
-            resolved_api_key = os.environ.get("CLS_API_KEY", "")
+        if args.auth == "api-key":
+            if args.api_key:
+                credential_source = "request-provided API Key"
+                resolved_api_key = args.api_key
+            else:
+                resolved_api_key, credential_source = resolve_api_key()
         else:
             resolved_secret_id, resolved_secret_key, credential_source = resolve_credential_pair(args.integration)
         credentials_ready = True
@@ -193,7 +192,18 @@ def main() -> None:
         print("CLS_RUNTIME: java-framework-sdk" if args.integration in {"agentscope-java", "springai-java"} else "CLS_RUNTIME: go-framework-sdk" if args.integration == "eino-go" else "CLS_RUNTIME: python-agent-probe" if args.integration == "python-agent" else "CLS_RUNTIME: node-pi-sdk" if args.integration == "pi-sdk" else "CLS_RUNTIME: python-framework-sdk")
         print(f"TARGET_AGENT: {args.integration}")
         print(f"TARGET_AGENT_DISPLAY: {display_name(args.integration)}")
-        print("SDK_CREDENTIAL_MAPPING: TENCENTCLOUD_SECRET_ID/KEY or Skill credential file -> Config.SecretID/SecretKey" if args.integration == "eino-go" else "SDK_CREDENTIAL_MAPPING: Skill credential file -> CLS_SECRET_ID/KEY" if args.integration in {"agentscope-java", "springai-java"} else "SDK_CREDENTIAL_MAPPING: CLS_API_KEY -> CLS_API_KEY" if args.integration == "python-agent" and args.auth == "api-key" else "SDK_CREDENTIAL_MAPPING: TENCENTCLOUD_SECRET_ID/KEY -> CLS_SECRET_ID/KEY")
+        sdk_mapping = (
+            "CLS_API_KEY -> CLS_API_KEY"
+            if args.auth == "api-key"
+            else (
+                "TENCENTCLOUD_SECRET_ID/KEY or Skill credential file -> Config.SecretID/SecretKey"
+                if args.integration == "eino-go"
+                else "Skill credential file -> CLS_SECRET_ID/KEY"
+                if args.integration in {"agentscope-java", "springai-java"}
+                else "TENCENTCLOUD_SECRET_ID/KEY -> CLS_SECRET_ID/KEY"
+            )
+        )
+        print(f"SDK_CREDENTIAL_MAPPING: {sdk_mapping}")
     else:
         print("CLS_RUNTIME: onesuite-pilot")
         if args.integration == "agent":
@@ -204,13 +214,12 @@ def main() -> None:
             print(f"TARGET_AGENT_DISPLAY: {display_name(args.integration)}")
             print("AGENT_SELECTION_POLICY: explicit-target-preserve-others")
 
-    visible_keys = (
-        CREDENTIAL_KEYS + ("CLS_SECRET_ID", "CLS_SECRET_KEY")
-        if args.integration == "dsh"
-        else CREDENTIAL_KEYS + ("CLS_API_KEY",)
-        if args.integration == "python-agent" and args.auth == "api-key"
-        else CREDENTIAL_KEYS
-    )
+    if args.auth == "api-key":
+        visible_keys = ("CLS_API_KEY",)
+    elif args.integration == "dsh":
+        visible_keys = CREDENTIAL_KEYS + ("CLS_SECRET_ID", "CLS_SECRET_KEY")
+    else:
+        visible_keys = CREDENTIAL_KEYS
     resolved_presence = {
         "TENCENTCLOUD_SECRET_ID": bool(resolved_secret_id),
         "TENCENTCLOUD_SECRET_KEY": bool(resolved_secret_key),
@@ -227,7 +236,7 @@ def main() -> None:
         )
 
     if not credentials_ready:
-        api_key_auth = args.integration == "python-agent" and args.auth == "api-key"
+        api_key_auth = args.auth == "api-key"
         print(f"CLS_CREDENTIAL_SOURCE: {credential_source}")
         print(f"CLS_CREDENTIAL_FILE: {credential_file_path()}")
         print(f"CLS_CREDENTIAL_GUIDE_URL: {CREDENTIAL_GUIDE_URL}")
@@ -260,7 +269,7 @@ def main() -> None:
         print("3. 完成后回复：已完成凭证配置，请重新检查")
         print("CLS_AFTER_USER_ACTIONS:")
         print(
-            "1. 我会重新读取凭证文件，并通过探针初始化校验 API Key。"
+            "1. 我会重新读取凭证文件，并通过 SDK/探针初始化校验 API Key。"
             if api_key_auth
             else "1. 我会重新读取凭证文件并执行 STS 身份校验。"
         )
@@ -270,7 +279,7 @@ def main() -> None:
         else:
             print(f"CLS_CREDENTIAL_TEMPLATE: TENCENTCLOUD_SECRET_ID=<你的 SecretId>")
             print(f"CLS_CREDENTIAL_TEMPLATE: TENCENTCLOUD_SECRET_KEY=<你的 SecretKey>")
-            if args.integration == "python-agent":
+            if args.integration not in ONESUITE_AGENT_INTEGRATIONS and args.integration != "agent":
                 print("CLS_CREDENTIAL_TEMPLATE: CLS_API_KEY=<你的 CLS API Key>（与 SecretId/SecretKey 二选一）")
         print("CLS_NEXT_STEPS:")
         print(
@@ -310,8 +319,12 @@ def main() -> None:
     print("CLS_CONFIGURATION: complete")
     print("CLS_ENV_STATUS: READY")
     print("CLS_PROGRESS_COMPLETED: 已完成接入方式、Region 和凭证可见性检查")
-    print("CLS_PROGRESS_NEXT: 进行 STS 有效性校验，然后展示 CLS 资源计划")
-    print("CLS_PROGRESS_EXPECTED_RESULT: 获得 valid 的 STS 结果并生成待确认资源计划")
+    if args.auth == "api-key":
+        print("CLS_PROGRESS_NEXT: 进行 SDK/探针初始化校验，然后展示 CLS 资源计划")
+        print("CLS_PROGRESS_EXPECTED_RESULT: 完成本地校验并生成待确认资源计划")
+    else:
+        print("CLS_PROGRESS_NEXT: 进行 STS 有效性校验，然后展示 CLS 资源计划")
+        print("CLS_PROGRESS_EXPECTED_RESULT: 获得 valid 的 STS 结果并生成待确认资源计划")
 
 
 if __name__ == "__main__":

@@ -16,13 +16,17 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from credential_compat import credential_file_path, resolve_credential_pair  # noqa: E402
+from credential_compat import (  # noqa: E402
+    credential_file_path,
+    resolve_api_key,
+    resolve_credential_pair,
+)
 
 
 INTEGRATION = "springai-java"
 GROUP_ID = "com.tencentcloudapi.observability"
 ARTIFACT_ID = "tencentcloud-agentobs-sdk-springai-java"
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 COORDINATE = f"{GROUP_ID}:{ARTIFACT_ID}:{VERSION}"
 CONFIG_CLASS = "ClsAgentObservabilityConfig"
 MANAGED_BEGIN = "// BEGIN Tencent Cloud Agent Observability (managed by cls-agent-obs)"
@@ -197,9 +201,23 @@ def java_string(value: str) -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
-def config_text(package: str | None, endpoint: str, topic_id: str, service_name: str) -> str:
+def config_text(
+    package: str | None,
+    endpoint: str,
+    topic_id: str,
+    service_name: str,
+    auth: str = "secret",
+) -> str:
     declaration = f"package {package};\n\n" if package else ""
     credentials = java_string(str(credential_file_path()))
+    credential_chain = (
+        '.apiKey(required(credentials, "CLS_API_KEY", "CLS_API_KEY"))'
+        if auth == "api-key"
+        else (
+            '.secretId(required(credentials, "TENCENTCLOUD_SECRET_ID", "CLS_SECRET_ID"))\n'
+            '                .secretKey(required(credentials, "TENCENTCLOUD_SECRET_KEY", "CLS_SECRET_KEY"))'
+        )
+    )
     return f'''{declaration}{MANAGED_BEGIN}
 import com.tencentcloudapi.observability.springai.ClsConfig;
 import com.tencentcloudapi.observability.springai.ClsObservability;
@@ -228,8 +246,7 @@ public class {CONFIG_CLASS} {{
         ClsConfig config = ClsConfig.builder()
                 .endpoint({java_string(endpoint)})
                 .topicId({java_string(topic_id)})
-                .secretId(required(credentials, "TENCENTCLOUD_SECRET_ID", "CLS_SECRET_ID"))
-                .secretKey(required(credentials, "TENCENTCLOUD_SECRET_KEY", "CLS_SECRET_KEY"))
+                {credential_chain}
                 .serviceName({java_string(service_name)})
                 .build();
         ClsObservability observability = ClsObservability.install(config);
@@ -378,7 +395,10 @@ def apply(args: argparse.Namespace) -> dict[str, Any]:
         emit(plan, 3)
     if not plan["java"]["java_compatible"]:
         raise ValueError("Spring AI Java SDK 需要 JDK 17+；请安装或选择兼容 JDK 后重试")
-    resolve_credential_pair(INTEGRATION)
+    if getattr(args, "auth", "secret") == "api-key":
+        resolve_api_key()
+    else:
+        resolve_credential_pair(INTEGRATION)
 
     root = Path(plan["project_dir"])
     build_file = Path(plan["build_file"])
@@ -387,7 +407,13 @@ def apply(args: argparse.Namespace) -> dict[str, Any]:
     build_text = read_source(build_file)
     changed_build = maven_dependency(build_text) if plan["build_system"] == "maven" else gradle_dependency(build_text, plan["build_system"])
     application_text = read_source(application)
-    desired_config = config_text(package_name(application_text), args.endpoint, args.topic_id, args.service_name)
+    desired_config = config_text(
+        package_name(application_text),
+        args.endpoint,
+        args.topic_id,
+        args.service_name,
+        getattr(args, "auth", "secret"),
+    )
     if config_file.exists() and MANAGED_BEGIN not in read_text(config_file):
         raise RuntimeError(f"目标配置类已存在且不归 Skill 管理：{config_file}")
 
@@ -419,6 +445,8 @@ def main() -> None:
         child = subparsers.add_parser(command)
         child.add_argument("--project-dir", default=".")
         child.add_argument("--application-file")
+        child.add_argument("--auth", choices=("secret", "api-key"), default="secret")
+        child.add_argument("--api-key", help="Prompt-provided CLS API Key; never printed")
         if command in {"plan", "apply"}:
             child.add_argument("--endpoint", required=True)
             child.add_argument("--topic-id", required=True)

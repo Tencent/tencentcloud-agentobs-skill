@@ -55,7 +55,7 @@ Endpoint 由 region 拼接生成，格式 `https://<region>.cls.tencentcs.com/v1
 1. 默认使用公网 `https://<region>.cls.tencentcs.com/v1/traces`。
 2. 用户明确说明业务部署在腾讯云同地域 VPC/CVM 并选择内网访问时，使用
    `https://<region>.cls.tencentyun.com/v1/traces`。
-3. 不根据当前开发机、项目目录或 CLS 资源地域推断业务网络环境。始终使用 HTTPS；本方案通过 HTTP Basic 携带 AK/SK，禁止改成明文 HTTP，即使测试环境也不例外。
+3. 不根据当前开发机、项目目录或 CLS 资源地域推断业务网络环境。始终使用 HTTPS；本方案通过 HTTP Basic 携带 AK/SK，禁止改成明文 HTTP，即使测试环境也不例外。CLS API Key 模式改用 `CLS_API_KEY` + `x-cls-apikey` header（由 `scripts/langfuse_integration.py --auth api-key` 生成，不拼 Basic 头）。
 4. 跨地域上报时可在 headers 追加 `"x-cross-region": "<源地域>"`。
 
 ## instrumentation.py

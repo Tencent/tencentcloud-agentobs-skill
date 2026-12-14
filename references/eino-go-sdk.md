@@ -50,7 +50,7 @@ github.com/TencentCloud/tencentcloud-agentobs-sdk-eino-go@v0.0.0-20261106122131-
 Skill 在 `main` 包目录创建托管文件 `agentobs_setup.go`：
 
 - `init()` 中调用 `agentobs.NewHandler`（只写 Endpoint、TopicID、ServiceName 等非密钥参数），再用 `callbacks.AppendGlobalHandlers` 全局注册，ADK Agent、Graph / Chain / Workflow 无需改调用点；
-- 密钥优先读进程环境变量 `TENCENTCLOUD_SECRET_ID/KEY`，未设置时运行时读取 `<Skill目录>/.credentials/credentials.env`（权限需为 0600）；密钥不会写入源码、`go.mod` 或日志；
+- 密钥优先读进程环境变量 `CLS_API_KEY`（API Key）或 `TENCENTCLOUD_SECRET_ID/KEY`（AK/SK），未设置时运行时读取 `<Skill目录>/.credentials/credentials.env`（权限需为 0600）；密钥不会写入源码、`go.mod` 或日志；
 - 初始化失败只打日志、不影响业务启动。
 
 并在 `func main()` 首行加入 `defer agentobsShutdown()`，退出前刷新待上报数据。`os.Exit`、`log.Fatal` 不执行 defer，计划中会提示在这些路径前显式调用 `agentobsShutdown()`。

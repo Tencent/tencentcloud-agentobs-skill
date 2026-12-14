@@ -45,7 +45,7 @@ python <Skill目录>/scripts/framework_sdk_integration.py preplan \
 tencentcloud-agentobs-sdk-langchain
 ```
 
-Skill 创建一个不含密钥的托管初始化模块：从 Skill 凭证文件读取 AK/SK，仅在目标进程内映射为 `CLS_SECRET_ID/CLS_SECRET_KEY`，然后设置 Endpoint、Topic 和 ServiceName 并调用 `setup()`。初始化模块必须先于第一个 `ChatOpenAI`、chain、`create_react_agent()` 或其他 graph/agent 创建被导入。
+Skill 创建一个不含密钥的托管初始化模块：从 Skill 凭证文件读取 API Key 或 AK/SK，仅在目标进程内映射为 `CLS_API_KEY` 或 `CLS_SECRET_ID/CLS_SECRET_KEY`，然后设置 Endpoint、Topic 和 ServiceName 并调用 `setup()`。初始化模块必须先于第一个 `ChatOpenAI`、chain、`create_react_agent()` 或其他 graph/agent 创建被导入。
 
 若检测到已有 `tencentcloud_agentobs_sdk_langchain` 的 `setup()`，或已有手工 TracerProvider / exporter 初始化，停止自动插入并给出合并方案；不得覆盖、替换或关闭已有 Provider。
 

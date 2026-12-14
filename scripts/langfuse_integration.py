@@ -146,7 +146,66 @@ def validate_topic_id(value: str) -> str:
     return topic_id
 
 
-def python_instrumentation(endpoint: str, service_name: str) -> str:
+def python_instrumentation(endpoint: str, service_name: str, auth: str = "secret") -> str:
+    if auth == "api-key":
+        return f'''# {MANAGED_MARKER}
+"""Langfuse/OpenTelemetry direct export to Tencent Cloud CLS."""
+
+import atexit
+import os
+
+os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "pk-placeholder")
+os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-placeholder")
+
+from opentelemetry import trace
+from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+from opentelemetry.sdk.resources import Resource
+from opentelemetry.sdk.trace import TracerProvider
+
+_api_key = os.environ["CLS_API_KEY"]
+_topic_id = os.environ["CLS_TOPIC_ID"]
+
+provider = TracerProvider(
+    resource=Resource.create({{
+        "service.name": os.environ.get("SERVICE_NAME", {service_name!r}),
+        "deployment.environment": os.environ.get("ENV", "dev"),
+    }})
+)
+exporter = OTLPSpanExporter(
+    endpoint={endpoint!r},
+    headers={{
+        "x-cls-apikey": _api_key,
+        "topic_id": _topic_id,
+    }},
+)
+trace.set_tracer_provider(provider)
+
+# Bind Langfuse to the same provider and exporter. Calling get_client() without
+# this binding creates a second default exporter and can send duplicate traffic.
+from langfuse import Langfuse
+
+langfuse_client = Langfuse(
+    public_key=os.environ["LANGFUSE_PUBLIC_KEY"],
+    secret_key=os.environ["LANGFUSE_SECRET_KEY"],
+    tracer_provider=provider,
+    span_exporter=exporter,
+    flush_at=512,
+    flush_interval=5,
+)
+
+_shut_down = False
+
+def shutdown() -> None:
+    global _shut_down
+    if _shut_down:
+        return
+    _shut_down = True
+    langfuse_client.flush()
+    langfuse_client.shutdown()
+
+
+atexit.register(shutdown)
+'''
     return f'''# {MANAGED_MARKER}
 """Langfuse/OpenTelemetry direct export to Tencent Cloud CLS."""
 
@@ -212,9 +271,48 @@ atexit.register(shutdown)
 '''
 
 
-def typescript_instrumentation(endpoint: str, service_name: str) -> str:
+def typescript_instrumentation(endpoint: str, service_name: str, auth: str = "secret") -> str:
     endpoint_json = json.dumps(endpoint)
     service_json = json.dumps(service_name)
+    if auth == "api-key":
+        return f'''// {MANAGED_MARKER}
+import {{ LangfuseSpanProcessor }} from "@langfuse/otel";
+import {{ OTLPTraceExporter }} from "@opentelemetry/exporter-trace-otlp-proto";
+import {{ NodeSDK }} from "@opentelemetry/sdk-node";
+
+process.env.OTEL_SERVICE_NAME ??= process.env.SERVICE_NAME ?? {service_json};
+
+const apiKey = process.env.CLS_API_KEY!;
+const topicId = process.env.CLS_TOPIC_ID!;
+if (!apiKey || !topicId) {{
+  throw new Error("Missing CLS_API_KEY or CLS_TOPIC_ID");
+}}
+
+export const sdk = new NodeSDK({{
+  spanProcessors: [
+    new LangfuseSpanProcessor({{
+      exporter: new OTLPTraceExporter({{
+        url: {endpoint_json},
+        headers: {{ "x-cls-apikey": apiKey, topic_id: topicId }},
+      }}),
+      flushAt: 512,
+      flushInterval: 5000,
+    }}),
+  ],
+}});
+
+sdk.start();
+
+let shuttingDown = false;
+async function shutdown(): Promise<void> {{
+  if (shuttingDown) return;
+  shuttingDown = true;
+  await sdk.shutdown();
+}}
+
+process.once("SIGTERM", () => void shutdown());
+process.once("SIGINT", () => void shutdown());
+'''
     return f'''// {MANAGED_MARKER}
 import {{ LangfuseSpanProcessor }} from "@langfuse/otel";
 import {{ OTLPTraceExporter }} from "@opentelemetry/exporter-trace-otlp-proto";
@@ -307,7 +405,14 @@ def atomic_write(path: Path, content: str) -> None:
             os.unlink(temp_name)
 
 
-def apply_integration(project_dir: Path, runtime: str, entries: list[str], endpoint: str, service_name: str) -> dict[str, Any]:
+def apply_integration(
+    project_dir: Path,
+    runtime: str,
+    entries: list[str],
+    endpoint: str,
+    service_name: str,
+    auth: str = "secret",
+) -> dict[str, Any]:
     if len(entries) != 1:
         raise RuntimeError("Exactly one entrypoint is required; provide --entrypoint")
     entry = project_dir / entries[0]
@@ -317,9 +422,9 @@ def apply_integration(project_dir: Path, runtime: str, entries: list[str], endpo
         if MANAGED_MARKER not in current:
             raise RuntimeError(f"Existing instrumentation requires manual review: {instrumentation}")
     generated = (
-        python_instrumentation(endpoint, service_name)
+        python_instrumentation(endpoint, service_name, auth)
         if runtime == "python"
-        else typescript_instrumentation(endpoint, service_name)
+        else typescript_instrumentation(endpoint, service_name, auth)
     )
     entry_text = entry.read_text(encoding="utf-8")
     updated_entry = inject_entry_import(entry_text, runtime)
@@ -502,6 +607,8 @@ def main() -> None:
     )
     parser.add_argument("--runtime", choices=("python", "typescript"))
     parser.add_argument("--service-name")
+    parser.add_argument("--auth", choices=("secret", "api-key"), default="secret")
+    parser.add_argument("--api-key", help="Prompt-provided CLS API Key; never printed")
     parser.add_argument(
         "--entrypoint",
         help="项目内相对入口路径；自动识别到多个或零个入口时必须提供",
@@ -651,6 +758,7 @@ def main() -> None:
             plan["entrypoints"],
             plan["endpoint"],
             service_name,
+            getattr(args, "auth", "secret"),
         )
     except (OSError, RuntimeError, SyntaxError, UnicodeDecodeError, ValueError) as exc:
         if "rollback_snapshot" in locals():

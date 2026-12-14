@@ -2,6 +2,16 @@
 
 本文件记录 `tencentcloud-agentobs-skill` 的版本变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [1.0.39]
+
+### Added
+
+- 所有接入路径支持 CLS API Key 鉴权（`--auth api-key`，与 `--auth secret` 二选一，默认推荐 API Key），不再仅限 Python 探针：
+  - OneSuite Agent（`--cls-api-key` / `-ClsApiKey`）、DeepSeek Harness（`CLS_API_KEY` 与 `cordis.patch.yml` 的 `apiKey`）、OpenAI Agents / AgentScope Python / LangChain-LangGraph（`CLS_API_KEY`）、AgentScope Java / Spring AI（`CLS_API_KEY`）、Eino Go（`Config.APIKey`）、Langfuse（`CLS_API_KEY` + `x-cls-apikey` header）、Pi SDK（`CLS_API_KEY`）。
+  - `credential_compat.py` 的 `apply_framework_sdk_environment` 支持 `auth` / `api_key`；`intake.py` 放开非探针路径的 API Key 路由；`check_env.py` 对 API Key 做统一可见性检查。
+- Java SDK 依赖版本升级：Spring AI `1.0.1 → 1.0.2`、AgentScope Java `0.0.4 → 0.0.6`；Eino Go SDK 对齐 `v0.1.1`。
+- Python 探针新增接入网络选择（`--network public|intranet`），内网映射为 `CLS_NETWORK=intranet`。
+
 ## [1.0.38]
 
 ### Added

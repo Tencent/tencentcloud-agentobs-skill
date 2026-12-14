@@ -233,7 +233,7 @@ def build_plan(
             "默认开启内容采集（上报用户 prompt、模型回复、工具参数与结果、system prompt）；"
             "如需关闭可设置 OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=false。"
         ),
-        "credential_policy": "安装子进程不继承云凭证；运行时通过 run 子命令在内存中映射为 CLS_SECRET_ID / CLS_SECRET_KEY，不落盘到代码或 settings.json。",
+        "credential_policy": "安装子进程不继承云凭证；运行时通过 run 子命令在内存中映射为 CLS_API_KEY 或 CLS_SECRET_ID / CLS_SECRET_KEY，不落盘到代码或 settings.json。",
         "sdk_snippet": (
             'import { createAgentObsExtension } from "tencentcloud-agentobs-sdk-pi";\n'
             f'// extensionFactories: [createAgentObsExtension({{ serviceName: "{service_name}" }})]'
@@ -298,6 +298,8 @@ def run_with_env(
     console_file: Optional[str],
     capture_content: bool,
     command: List[str],
+    auth: str = "secret",
+    api_key: Optional[str] = None,
 ) -> int:
     if not command:
         raise SystemExit("Provide a command after `--`, e.g. `-- pi -p 'hello'`")
@@ -320,7 +322,7 @@ def run_with_env(
         ep_profile = resolve_upload_endpoint(region, INTEGRATION, endpoint)
         env["CLS_ENDPOINT"] = ep_profile["selected_endpoint"]
         env["CLS_TOPIC_ID"] = topic_id
-        apply_framework_sdk_environment(INTEGRATION, env)
+        apply_framework_sdk_environment(INTEGRATION, env, auth=auth, api_key=api_key)
 
     started_ms = int(time.time() * 1000)
     proc = subprocess.run(command, cwd=str(project_dir), env=env, check=False)
@@ -410,6 +412,8 @@ def main() -> None:
     p_run.add_argument("--exporter", choices=("cls", "console", "otlp"), default="cls")
     p_run.add_argument("--console-file")
     p_run.add_argument("--no-capture-content", action="store_true")
+    p_run.add_argument("--auth", choices=("secret", "api-key"), default="secret")
+    p_run.add_argument("--api-key", help="Prompt-provided CLS API Key; never printed")
     p_run.add_argument("command", nargs=argparse.REMAINDER)
 
     p_verify = sub.add_parser("local-verify")
@@ -454,6 +458,8 @@ def main() -> None:
             args.console_file,
             not args.no_capture_content,
             args.command,
+            args.auth,
+            getattr(args, "api_key", None),
         )
         raise SystemExit(code)
     elif args.subcommand == "local-verify":

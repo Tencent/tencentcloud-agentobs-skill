@@ -37,7 +37,7 @@ python <Skill目录>/scripts/python_agent_integration.py inspect --project-dir <
 python <Skill目录>/scripts/python_agent_integration.py plan  --project-dir <项目> [--source offline]
 python <Skill目录>/scripts/python_agent_integration.py apply --project-dir <项目> [--source offline] --yes
 python <Skill目录>/scripts/python_agent_integration.py local-verify --project-dir <项目> --region <Region> --topic-id <TopicID> --service-name <应用名> [--auth secret|api-key]
-python <Skill目录>/scripts/python_agent_integration.py run --project-dir <项目> --region <Region> --topic-id <TopicID> --service-name <应用名> [--auth secret|api-key] [--api-key <prompt中的CLSAPIKey>] [--content-mode off] -- python app.py
+python <Skill目录>/scripts/python_agent_integration.py run --project-dir <项目> --region <Region> --topic-id <TopicID> --service-name <应用名> [--auth secret|api-key] [--api-key <prompt中的CLSAPIKey>] [--network public|intranet] [--content-mode off] -- python app.py
 ```
 
 ## 凭证与配置

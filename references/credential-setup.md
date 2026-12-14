@@ -4,7 +4,7 @@
 
 ## 给用户的处理原则
 
-- 不要求用户在聊天中发送 `SecretId`、`SecretKey`、`TENCENTCLOUD_TOKEN`。唯一例外是控制台生成的 AI 接入 prompt 自带 `CLS_API_KEY`：仅限 Python 探针使用，解析后只作为运行时内存凭证，不落盘、不回显。
+- 不要求用户在聊天中发送 `SecretId`、`SecretKey`、`TENCENTCLOUD_TOKEN`。唯一例外是控制台生成的 AI 接入 prompt 自带 `CLS_API_KEY`：所有接入方式均可用，解析后只作为运行时内存凭证，不落盘、不回显。
 - WorkBuddy、CodeBuddy 等桌面 Agent 使用 Skill 专属凭证文件；不要让用户在另一个 Terminal 中 `export` 后回到已经运行的 Agent。
 - 不建议把真实凭证写入 `~/.zshenv`、`~/.zshrc`、`~/.bash_profile`、项目 `.env` 或代码仓库。桌面 Agent 默认使用 Skill 自身的专属凭证文件，打包时必须排除真实文件。
 - 当前进程环境变量仍然支持 Shell、CLI、容器和 CI 场景。
@@ -47,7 +47,7 @@
    TENCENTCLOUD_SECRET_KEY=<你的 SecretKey>
    ```
 
-   接入 Python 探针且使用 CLS API Key 鉴权时，可以只填一行 `CLS_API_KEY`（与 `TENCENTCLOUD_SECRET_ID/KEY` 二选一；API Key 仅在地域已支持时可用）：
+   使用 CLS API Key 鉴权时，可以只填一行 `CLS_API_KEY`（与 `TENCENTCLOUD_SECRET_ID/KEY` 二选一；API Key 仅在地域已支持时可用）：
 
    ```dotenv
    CLS_API_KEY=<你的 CLS API Key>
@@ -94,6 +94,8 @@ CLS_API_KEY=<CLS API Key（可选，与 SecretId/SecretKey 二选一）>
 ```
 
 文件必须是当前用户拥有的普通文件。macOS/Linux 权限为 `0600` 或 `0400`；Windows ACL 仅允许当前用户、SYSTEM 和 Administrators。Skill 不执行该文件中的 Shell 语句，只读取允许的键值。
+
+`CLS_API_KEY` 仅用于数据上报鉴权；Skill 调用 CLS 云端 API（资源准备、STS 校验、Trace 回读）时仍需 `TENCENTCLOUD_SECRET_ID/KEY`。仅配置 API Key 时，接入可完成，但云端回读与自动建资源会提示需要 AK/SK。
 
 按错误类型只给出对应的下一步：
 
@@ -145,7 +147,7 @@ CI 将两个变量保存为 Secret，并映射为同名环境变量。
 python <Skill目录>/scripts/check_env.py \
   --integration <langfuse|openai-agents|agentscope|agentscope-java|springai-java|langchain|eino-go|python-agent|agent|具体OneSuite-Agent-ID|codebuddy-workbuddy|dsh> \
   --region <Prompt中的Region> \
-  [--auth <secret|api-key>（仅 python-agent）] \
+  [--auth <secret|api-key>] \
   [--project-dir <Langfuse项目路径>] \
   [--runtime <python|typescript>] \
   --configured-recheck \

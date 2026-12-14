@@ -263,6 +263,7 @@ def bootstrap_text(
     topic_id: str,
     service_name: str,
     content_mode: str,
+    auth: str = "secret",
 ) -> str:
     skill_scripts = str(Path(__file__).resolve().parent)
     common = f'''{MANAGED_BEGIN}
@@ -278,7 +279,7 @@ if str(_AGENTOBS_SKILL_SCRIPTS) not in _agentobs_sys.path:
 
 from credential_compat import apply_framework_sdk_environment as _apply_agentobs_credentials
 
-_apply_agentobs_credentials({integration!r})
+_apply_agentobs_credentials({integration!r}, auth={auth!r})
 _agentobs_os.environ["CLS_ENDPOINT"] = {endpoint!r}
 _agentobs_os.environ["CLS_TOPIC_ID"] = {topic_id!r}
 _agentobs_os.environ["CLS_SERVICE_NAME"] = {service_name!r}
@@ -404,6 +405,7 @@ def build_plan(args: argparse.Namespace) -> dict[str, Any]:
         args.topic_id,
         args.service_name,
         content_mode,
+        getattr(args, "auth", "secret"),
     )
     if state["status"] == "manual_existing":
         status = "manual_merge_required"
@@ -482,6 +484,7 @@ def apply_plan(args: argparse.Namespace) -> dict[str, Any]:
         args.topic_id,
         args.service_name,
         args.content_mode,
+        getattr(args, "auth", "secret"),
     )
     updated_entry = with_bootstrap_import(entry, entry_text)
 
@@ -532,7 +535,12 @@ def local_verify(args: argparse.Namespace) -> dict[str, Any]:
     python_version(python, root)
     child_environment = dict(os.environ)
     try:
-        source = apply_framework_sdk_environment(args.integration, child_environment)
+        source = apply_framework_sdk_environment(
+            args.integration,
+            child_environment,
+            auth=args.auth,
+            api_key=getattr(args, "api_key", None),
+        )
     except CredentialConfigurationError as exc:
         raise SystemExit(str(exc)) from exc
     child_environment["CLS_ENDPOINT"] = args.endpoint
@@ -595,7 +603,12 @@ def synthetic_verify(args: argparse.Namespace) -> dict[str, Any]:
     python = resolve_python(root, args.python)
     python_version(python, root)
     child_environment = dict(os.environ)
-    source = apply_framework_sdk_environment(args.integration, child_environment)
+    source = apply_framework_sdk_environment(
+        args.integration,
+        child_environment,
+        auth=args.auth,
+        api_key=getattr(args, "api_key", None),
+    )
     child_environment.update(
         {
             "CLS_ENDPOINT": args.endpoint,
@@ -636,6 +649,8 @@ def add_common(parser: argparse.ArgumentParser, *, resources: bool) -> None:
     parser.add_argument("--integration", choices=INTEGRATIONS, required=True)
     parser.add_argument("--project-dir", default=".")
     parser.add_argument("--python")
+    parser.add_argument("--auth", choices=("secret", "api-key"), default="secret")
+    parser.add_argument("--api-key", help="Prompt-provided CLS API Key; never printed")
     if resources:
         parser.add_argument("--endpoint", required=True)
         parser.add_argument("--topic-id", required=True)

@@ -322,6 +322,8 @@ def runtime_environment(args: argparse.Namespace, status_file: Path | None) -> t
         "OTEL_SERVICE_NAME": args.service_name,
         "OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT": CONTENT_MODES[args.content_mode],
     })
+    if getattr(args, "network", "public") == "intranet":
+        environment["CLS_NETWORK"] = "intranet"
     if sys.platform == "darwin":
         environment.setdefault("no_proxy", "*")
     if status_file:
@@ -413,6 +415,7 @@ def main() -> None:
         p.add_argument("--topic-id", required=True)
         p.add_argument("--service-name", required=True)
         p.add_argument("--content-mode", choices=tuple(CONTENT_MODES), default="on")
+        p.add_argument("--network", choices=("public", "intranet"), default="public")
 
     common(sub.add_parser("inspect"))
     for name in ("plan", "apply"):

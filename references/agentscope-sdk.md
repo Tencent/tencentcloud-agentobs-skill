@@ -51,7 +51,7 @@ tencentcloud-agentobs-sdk-agentscope
 
 ## 凭证和验证
 
-AK/SK 从 `<Skill目录>/.credentials/credentials.env` 读取，并仅在目标进程内映射为 `CLS_SECRET_ID/CLS_SECRET_KEY`。不运行会把密钥写到其他目录的交互式配置命令，也不读取项目 `.env`。
+API Key 或 AK/SK 从 `<Skill目录>/.credentials/credentials.env` 读取，并仅在目标进程内映射为 `CLS_API_KEY` 或 `CLS_SECRET_ID/CLS_SECRET_KEY`。不运行会把密钥写到其他目录的交互式配置命令，也不读取项目 `.env`。
 
 可以在用户确认后通过 Skill 脚本运行，确保使用同一项目 Python 和 Skill 凭证映射：
 

@@ -28,7 +28,7 @@
    安装子进程不继承云凭证。
 4. **运行测试与验证**：
    - 本地免上报自检（可选）：`--exporter console --console-file /tmp/pi-spans.jsonl` 后运行 `local-verify`。
-   - 真实 CLS 上报：通过 `run` 子命令在内存中映射 `CLS_SECRET_ID` / `CLS_SECRET_KEY` 后启动 `pi` 或应用：
+   - 真实 CLS 上报：通过 `run` 子命令在内存中映射 `CLS_API_KEY` 或 `CLS_SECRET_ID` / `CLS_SECRET_KEY` 后启动 `pi` 或应用：
      ```bash
      python3 <Skill目录>/scripts/pi_sdk_integration.py run \
        --project-dir <项目目录> --region <Region> --topic-id <TopicID> --service-name <ServiceName> \

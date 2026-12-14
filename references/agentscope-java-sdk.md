@@ -50,7 +50,7 @@ python <Skill目录>/scripts/agentscope_java_integration.py apply \
 com.tencentcloudapi.observability:tencentcloud-agentobs-sdk-agentscope-java:0.0.4
 ```
 
-Skill 创建同包辅助类 `AgentObservability.java`：它在运行时从 `<Skill目录>/.credentials/credentials.env` 读取 AK/SK，构建 `ClsConfig` 并调用 `ClsObservability.install()`；密钥不会写入 Java 源码、`pom.xml`、Gradle 文件或日志。随后只在目标 `ReActAgent.builder()` 链中增加：
+Skill 创建同包辅助类 `AgentObservability.java`：它在运行时从 `<Skill目录>/.credentials/credentials.env` 读取 API Key 或 AK/SK，构建 `ClsConfig` 并调用 `ClsObservability.install()`；密钥不会写入 Java 源码、`pom.xml`、Gradle 文件或日志。随后只在目标 `ReActAgent.builder()` 链中增加：
 
 ```java
 .middlewares(java.util.List.of(AgentObservability.tracingMiddleware()))

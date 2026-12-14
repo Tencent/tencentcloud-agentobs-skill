@@ -61,7 +61,7 @@ Skill 在 Spring Boot 启动类同包创建 `ClsAgentObservabilityConfig.java`�
 
 - 使用 `@ConditionalOnMissingBean` 复用或兜底创建 `ObservationRegistry`；
 - 调用 `ClsObservability.install(config).registerOn(observationRegistry)`，不创建与 Spring AI 脱节的 Registry；
-- 运行时从 `<Skill目录>/.credentials/credentials.env` 读取 AK/SK，密钥不写入 Java 源码、`pom.xml`、Gradle 文件或日志；
+- 运行时从 `<Skill目录>/.credentials/credentials.env` 读取 API Key 或 AK/SK，密钥不写入 Java 源码、`pom.xml`、Gradle 文件或日志；
 - 容器关闭时调用 `shutdown`，确保剩余 Span flush。
 
 已有 `ClsObservability.install()`、`registerOn(...)` 或受管配置类时不重复注册。SDK 使用 shaded OpenTelemetry，不自动增加 javaagent 或 JVM 参数。

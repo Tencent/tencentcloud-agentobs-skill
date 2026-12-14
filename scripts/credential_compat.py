@@ -324,17 +324,38 @@ def resolve_credential_pair(
 def apply_framework_sdk_environment(
     integration: str,
     target: MutableMapping[str, str] | None = None,
+    auth: str = "secret",
+    api_key: str | None = None,
 ) -> str:
-    """Map the Skill's canonical AK/SK names to the two Python SDKs in memory."""
+    """Map the Skill's canonical credentials to the Python/Node SDKs in memory.
+
+    ``auth="secret"`` maps SecretId/SecretKey to ``CLS_SECRET_ID/CLS_SECRET_KEY``;
+    ``auth="api-key"`` maps a request-provided CLS API Key or the stored API Key
+    to ``CLS_API_KEY`` and removes the pair.
+    """
     if integration not in {"openai-agents", "agentscope", "langchain", "python-agent", "pi-sdk"}:
         raise CredentialConfigurationError(
             "Framework SDK credential mapping supports openai-agents, agentscope, langchain, python-agent, or pi-sdk"
         )
-    secret_id, secret_key, source = resolve_credential_pair(integration)
     environment = target if target is not None else os.environ
-    environment["CLS_SECRET_ID"] = secret_id
-    environment["CLS_SECRET_KEY"] = secret_key
-    return source
+    if auth == "api-key":
+        if api_key:
+            source = "request-provided API Key"
+        else:
+            api_key, source = resolve_api_key()
+        environment[API_KEY_KEY] = api_key
+        environment.pop("CLS_SECRET_ID", None)
+        environment.pop("CLS_SECRET_KEY", None)
+        return source
+    if auth == "secret":
+        secret_id, secret_key, source = resolve_credential_pair(integration)
+        environment["CLS_SECRET_ID"] = secret_id
+        environment["CLS_SECRET_KEY"] = secret_key
+        environment.pop(API_KEY_KEY, None)
+        return source
+    raise CredentialConfigurationError(
+        f"Framework SDK auth must be 'secret' or 'api-key', got {auth!r}"
+    )
 
 
 def resolve_api_key(

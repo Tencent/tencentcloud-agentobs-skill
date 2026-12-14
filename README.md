@@ -36,7 +36,7 @@ Skill 由 `SKILL.md`、参考文档（`references/`）和 Python / Shell 辅助�
 
 ## 凭证与安全
 
-- 使用只授予 CLS 必要权限的 CAM 子账号 SecretId / SecretKey，不要在聊天中发送密钥。
+- 使用 CLS API Key（默认推荐，仅可向当前应用写入数据）或只授予 CLS 必要权限的 CAM 子账号 SecretId / SecretKey，不要在聊天中发送密钥。
 - Skill 从 `<Skill目录>/.credentials/credentials.env`（权限 0600，参考 `.credentials/credentials.env.example`）或当前进程环境变量读取凭证；不会写入项目源码、构建文件或日志，也不会读取 Shell 启动文件。
 - 包管理器子进程不继承云凭证；所有本机改动在执行前展示计划并备份。
 - OneSuite-Pilot 由 Skill 生成内置 SHA-256 校验的安装脚本，用户在自己的终端执行并输入密钥；Skill 不执行安装器、不接触安装用密钥。

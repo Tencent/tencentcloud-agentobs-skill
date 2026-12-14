@@ -13,7 +13,7 @@ SKILL.md 路由到具体接入方式后读取本文件对应小节。所有方�
 - **Python 探针（无侵入）**：Linux、macOS 的 Python 3.10–3.14。不改代码，探针装入项目 Python 后用 `agentobs-instrument` 启动原命令；默认采集对话内容，确认前必须展示采集范围。
 - **Langfuse 代码接入**：使用标准 OTLP，仍需按项目运行时完成验证。
 
-所有路径使用 SecretId/SecretKey 强鉴权；Python 探针额外支持 CLS API Key 鉴权（`--auth api-key`，与 SecretId/SecretKey 二选一），并可直接解析控制台 AI 接入 prompt 中的 API Key。安装后需新开终端或重启目标 Agent，再执行测试会话。
+所有路径支持 CLS API Key 与 SecretId/SecretKey 二选一鉴权（`--auth api-key` / `--auth secret`，默认推荐 API Key），并可直接解析控制台 AI 接入 prompt 中的 API Key。安装后需新开终端或重启目标 Agent，再执行测试会话。
 
 ## 依赖版本
 
@@ -29,16 +29,16 @@ Skill 只安装固定版本，版本定义在脚本中并与下列文档一致�
 | Pi Coding Agent SDK / Extension | `tencentcloud-agentobs-sdk-pi@0.1.0`（`pi install` 扩展或 `npm install` 内嵌） | `scripts/pi_sdk_integration.py` |
 | Eino Go | `tencentcloud-agentobs-sdk-eino-go@v0.0.0-20261106122131-f06c2df11343` | `scripts/eino_go_integration.py` |
 
-包管理器子进程使用去除云凭证和 Langfuse 密钥后的环境变量运行，第三方安装脚本无法读取 AK/SK。
+包管理器子进程使用去除云凭证和 Langfuse 密钥后的环境变量运行，第三方安装脚本无法读取 API Key 或 AK/SK。
 
 ## 本机接入步骤
 
 - **Langfuse / 代码项目**：读取 `references/field-contract.md` 和对应语言模板，先运行 `scripts/langfuse_integration.py` 计划模式，确认后修改；不覆盖已有 instrumentation。
-- **OpenAI Agents SDK**：读取 `references/openai-agents-sdk.md`。运行 `inspect`、`preplan` 和不带 `--yes` 的资源计划，合并展示资源、依赖和代码改动。用户回复“确认接入”后依次执行资源计划与 `apply --yes`。已有初始化时停止自动插入；初始化必须早于 Agent 创建，不覆盖现有 Trace Provider。AK/SK 从 Skill 凭证文件读取，仅在内存中映射为 `CLS_SECRET_ID/CLS_SECRET_KEY`。
+- **OpenAI Agents SDK**：读取 `references/openai-agents-sdk.md`。运行 `inspect`、`preplan` 和不带 `--yes` 的资源计划，合并展示资源、依赖和代码改动。用户回复“确认接入”后依次执行资源计划与 `apply --yes`。已有初始化时停止自动插入；初始化必须早于 Agent 创建，不覆盖现有 Trace Provider。API Key 或 AK/SK 从 Skill 凭证文件读取，仅在内存中映射为 `CLS_API_KEY` 或 `CLS_SECRET_ID/CLS_SECRET_KEY`。
 - **AgentScope Python SDK**：读取 `references/agentscope-sdk.md`，流程与 OpenAI Agents SDK 相同。
-- **AgentScope Java SDK**：读取 `references/agentscope-java-sdk.md`。运行 Java 项目检查、`preplan` 和资源计划，合并展示资源、Maven/Gradle 依赖、辅助类和 middleware 挂载。仅在 JDK 17+、唯一构建文件和唯一 `ReActAgent.builder()` 时自动修改。AK/SK 由辅助类运行时从 Skill 凭证文件读取，绝不写入源码或构建文件。
-- **Eino Go SDK**：读取 `references/eino-go-sdk.md`。合并展示资源、SDK 依赖、`agentobs_setup.go`、`main` 改动和内容采集范围；确认后 `apply --yes` 写入并用 `go build` 校验，失败自动回滚。AK/SK 运行时读取，绝不写入源码或 `go.mod`。
-- **Spring AI Java SDK**：读取 `references/springai-java-sdk.md`。合并展示资源、依赖、Spring 配置类和内容采集范围。仅在 JDK 17+、唯一构建文件和唯一 Spring Boot 启动类时自动修改；配置类必须注册到 Spring AI 实际使用的同一个 `ObservationRegistry`。AK/SK 运行时读取，绝不写入源码或构建文件。
+- **AgentScope Java SDK**：读取 `references/agentscope-java-sdk.md`。运行 Java 项目检查、`preplan` 和资源计划，合并展示资源、Maven/Gradle 依赖、辅助类和 middleware 挂载。仅在 JDK 17+、唯一构建文件和唯一 `ReActAgent.builder()` 时自动修改。API Key 或 AK/SK 由辅助类运行时从 Skill 凭证文件读取，绝不写入源码或构建文件。
+- **Eino Go SDK**：读取 `references/eino-go-sdk.md`。合并展示资源、SDK 依赖、`agentobs_setup.go`、`main` 改动和内容采集范围；确认后 `apply --yes` 写入并用 `go build` 校验，失败自动回滚。API Key 或 AK/SK 运行时读取，绝不写入源码或 `go.mod`。
+- **Spring AI Java SDK**：读取 `references/springai-java-sdk.md`。合并展示资源、依赖、Spring 配置类和内容采集范围。仅在 JDK 17+、唯一构建文件和唯一 Spring Boot 启动类时自动修改；配置类必须注册到 Spring AI 实际使用的同一个 `ObservationRegistry`。API Key 或 AK/SK 运行时读取，绝不写入源码或构建文件。
 - **LangChain / LangGraph SDK**：读取 `references/langchain-sdk.md`。在首个 chain、graph 或 agent 创建前加载 `setup()`；已有 SDK 初始化或既有 TracerProvider 时停止自动插入，绝不覆盖现有 Provider。
 - **Python 探针（无侵入）**：读取 `references/python-agent.md`。`inspect`、`plan` 后合并展示资源、探针安装、依赖升降级、启动方式和内容采集范围；确认后 `apply --yes` 安装，`local-verify` 检查初始化，再经用户确认用 `run` 启动并测试。
 - **Pi Coding Agent SDK / Extension**：读取 `references/pi-sdk.md`。`inspect`、`plan` 后合并展示资源、扩展/依赖安装命令、冲突扩展提示与内容采集范围；确认后 `apply --yes` 安装，可先 `console` 导出 `local-verify`，再通过 `run` 上报 CLS 并用 `verify_agent_traces.py --integration pi-sdk` 回查。

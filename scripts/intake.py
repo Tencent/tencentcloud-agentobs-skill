@@ -637,17 +637,6 @@ def intake(
         question = region["question"]
 
     status = "ready_for_preflight" if integration and region["status"] == "resolved" else "needs_input"
-    if (
-        status == "ready_for_preflight"
-        and hints["auth_mode"] == "api-key"
-        and integration != "python-agent"
-    ):
-        display = display_name(integration) if integration else "当前接入方式"
-        question = (
-            "该接入方式当前只支持 SecretId/SecretKey，不支持 CLS API Key。"
-            f"请为 {display} 提供完整 AK/SK；Python 探针可继续使用 prompt 中的 API Key。"
-        )
-        status = "needs_input"
     mode = task_mode["value"]
     if status == "ready_for_preflight" and mode == "analyze":
         status = "ready_for_analysis"

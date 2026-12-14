@@ -51,7 +51,7 @@ python -m pip install "tencentcloud-agentobs-sdk-openai-agent==0.0.2"
 
 ## 凭证和内容采集
 
-凭证统一从 `<Skill目录>/.credentials/credentials.env` 读取，再在目标进程内映射为 `CLS_SECRET_ID/CLS_SECRET_KEY`。Endpoint、TopicID、ServiceName 可写入托管初始化模块，但不得写入密钥。
+凭证统一从 `<Skill目录>/.credentials/credentials.env` 读取，再在目标进程内映射为 `CLS_API_KEY` 或 `CLS_SECRET_ID/CLS_SECRET_KEY`。Endpoint、TopicID、ServiceName 可写入托管初始化模块，但不得写入密钥。
 
 内容采集默认沿用 SDK 的生产环境默认值：
 

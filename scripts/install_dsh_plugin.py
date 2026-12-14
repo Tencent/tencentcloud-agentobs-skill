@@ -19,7 +19,11 @@ from typing import Dict, List, Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dsh_restart_gate
-from credential_compat import dsh_runtime_mapping_expressions, resolve_credential_pair
+from credential_compat import (
+    dsh_runtime_mapping_expressions,
+    resolve_api_key,
+    resolve_credential_pair,
+)
 from endpoint_resolver import resolve_upload_endpoint
 from progress import AGENT_OBSERVE_CONSOLE_URL, progress
 
@@ -149,8 +153,16 @@ def render_managed_patch(
     topic_id: str,
     service_name: str,
     capture_content: bool = True,
+    auth: str = "secret",
 ) -> str:
-    secret_id_expr, secret_key_expr = dsh_runtime_mapping_expressions()
+    if auth == "api-key":
+        credential_lines = [f"    apiKey: !!js {json.dumps('process.env.CLS_API_KEY')}"]
+    else:
+        secret_id_expr, secret_key_expr = dsh_runtime_mapping_expressions()
+        credential_lines = [
+            f"    secretId: !!js {json.dumps(secret_id_expr)}",
+            f"    secretKey: !!js {json.dumps(secret_key_expr)}",
+        ]
     return "\n".join(
         [
             MANAGED_BEGIN,
@@ -159,8 +171,7 @@ def render_managed_patch(
             "    enabled: true",
             f"    endpoint: {json.dumps(endpoint, ensure_ascii=False)}",
             f"    topicId: {json.dumps(topic_id, ensure_ascii=False)}",
-            f"    secretId: !!js {json.dumps(secret_id_expr)}",
-            f"    secretKey: !!js {json.dumps(secret_key_expr)}",
+            *credential_lines,
             f"    serviceName: {json.dumps(service_name, ensure_ascii=False)}",
             f"    captureContent: {str(capture_content).lower()}",
             MANAGED_END,
@@ -221,6 +232,7 @@ def write_profile_patch(
     topic_id: str,
     service_name: str,
     capture_content: bool,
+    auth: str = "secret",
 ) -> None:
     patch_path = profile_path / "cordis.patch.yml"
     if os.path.lexists(patch_path):
@@ -230,7 +242,7 @@ def write_profile_patch(
         existing = "[]\n"
     updated = merge_managed_patch(
         existing,
-        render_managed_patch(endpoint, topic_id, service_name, capture_content),
+        render_managed_patch(endpoint, topic_id, service_name, capture_content, auth),
     )
     temp = profile_path / f".cordis.patch.{os.getpid()}.tmp"
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
@@ -250,6 +262,7 @@ def verify_profile_patch(
     topic_id: str,
     service_name: str,
     capture_content: bool,
+    auth: str = "secret",
 ) -> None:
     patch = (profile_path / "cordis.patch.yml").read_text(encoding="utf-8")
     expected = render_managed_patch(
@@ -257,10 +270,17 @@ def verify_profile_patch(
         topic_id,
         service_name,
         capture_content,
+        auth,
     )
     if expected not in patch:
         raise RuntimeError(f"Managed DSH CLS config is missing in {profile_path.name}")
-    for key in ("TENCENTCLOUD_SECRET_ID", "TENCENTCLOUD_SECRET_KEY", "CLS_SECRET_ID", "CLS_SECRET_KEY"):
+    for key in (
+        "TENCENTCLOUD_SECRET_ID",
+        "TENCENTCLOUD_SECRET_KEY",
+        "CLS_SECRET_ID",
+        "CLS_SECRET_KEY",
+        "CLS_API_KEY",
+    ):
         value = os.environ.get(key)
         if value and value in patch:
             raise RuntimeError("A credential value was written to cordis.patch.yml")
@@ -426,6 +446,7 @@ def make_plan(
     region: str | None = None,
     capture_content: bool = True,
     config_only: bool = False,
+    auth: str = "secret",
 ) -> tuple[Dict[str, object], Dict[str, str], Dict[str, Path]]:
     if endpoint:
         if region:
@@ -445,7 +466,10 @@ def make_plan(
     endpoint = validate_endpoint(endpoint_profile["selected_host"])
     topic_id = validate_topic_id(topic_id)
     service_name = validate_service_name(service_name)
-    _, _, credential_source = resolve_credential_pair("dsh")
+    if auth == "api-key":
+        _, credential_source = resolve_api_key()
+    else:
+        _, _, credential_source = resolve_credential_pair("dsh")
     detected = dsh_restart_gate.run_detector(detector)
     dsh_version = validate_supported_dsh_version(detected["DSH_VERSION"], profiles)
     processes = dsh_restart_gate.detector_processes(detected)
@@ -487,6 +511,7 @@ def make_plan(
         topic_id,
         service_name,
         capture_content,
+        auth,
     )
     for profile_path in paths.values():
         patch_path = profile_path / "cordis.patch.yml"
@@ -523,7 +548,11 @@ def make_plan(
             else "仅采集 Trace 结构、耗时、Token 等元数据，不采集 Prompt、Response 和 Tool 内容。"
         ),
         "credential_source": credential_source,
-        "credential_mapping": "CLS_SECRET_ID/KEY preferred; TENCENTCLOUD_SECRET_ID/KEY fallback at DSH runtime",
+        "credential_mapping": (
+            "CLS_API_KEY via process.env.CLS_API_KEY at DSH runtime"
+            if auth == "api-key"
+            else "CLS_SECRET_ID/KEY preferred; TENCENTCLOUD_SECRET_ID/KEY fallback at DSH runtime"
+        ),
         "commands": (
             []
             if config_only
@@ -579,6 +608,7 @@ def execute(
     region: str | None = None,
     capture_content: bool = True,
     config_only: bool = False,
+    auth: str = "secret",
 ) -> Dict[str, object]:
     normalized = sorted({validate_profile(profile) for profile in profiles})
     if not normalized:
@@ -592,6 +622,7 @@ def execute(
         region=region,
         capture_content=capture_content,
         config_only=config_only,
+        auth=auth,
     )
     if not yes:
         return plan
@@ -646,6 +677,7 @@ def execute(
             str(plan["topic_id"]),
             str(plan["service_name"]),
             bool(plan["capture_content"]),
+            auth,
         )
         verify_profile_patch(
             paths[profile],
@@ -653,6 +685,7 @@ def execute(
             str(plan["topic_id"]),
             str(plan["service_name"]),
             bool(plan["capture_content"]),
+            auth,
         )
 
     receipt_root = ensure_safe_directory(
@@ -755,6 +788,7 @@ def main() -> None:
     parser.add_argument("--endpoint")
     parser.add_argument("--topic-id", required=True)
     parser.add_argument("--service-name", required=True)
+    parser.add_argument("--auth", choices=("secret", "api-key"), default="secret")
     parser.add_argument(
         "--capture-content",
         type=parse_bool,
@@ -784,6 +818,7 @@ def main() -> None:
             region=args.region,
             capture_content=args.capture_content,
             config_only=args.config_only,
+            auth=args.auth,
         )
     except (OSError, ValueError, RuntimeError, json.JSONDecodeError, subprocess.TimeoutExpired) as exc:
         result = {

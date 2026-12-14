@@ -72,11 +72,11 @@ python <Skill目录>/scripts/install_dsh_plugin.py \
 
 用户确认后追加 `--yes`。脚本通过检测器返回的 `<DSH_NODE_BIN> <DSH_BIN>` 执行等价的 `plugin --profile ... add` 命令，不重新从 PATH 猜测 DSH。安装命令不传递 AK/SK。
 
-Skill 在每个目标 profile 的 `cordis.patch.yml` 写入受管配置：Endpoint、TopicID、ServiceName、用户确认的 `captureContent`，以及不含真实值的运行时凭证引用。未指定时遵循 DSH 官方默认值 `captureContent=true`；用户明确要求关闭时写入 `false`。DSH 仍保留原生字段语义：若 `CLS_SECRET_ID/CLS_SECRET_KEY` 两项完整则优先使用；否则仅在 `TENCENTCLOUD_SECRET_ID/TENCENTCLOUD_SECRET_KEY` 两项均完整时整体回退；两组都不完整则插件启动失败，不允许混用半组凭证，也不把真实值写入 YAML。
+Skill 在每个目标 profile 的 `cordis.patch.yml` 写入受管配置：Endpoint、TopicID、ServiceName、用户确认的 `captureContent`，以及不含真实值的运行时凭证引用。API Key 模式写入 `apiKey`（引用 `process.env.CLS_API_KEY`）；SecretId/SecretKey 模式写入 `secretId` / `secretKey` 引用。DSH 保留原生字段语义：优先使用 `apiKey`，其次 `CLS_SECRET_ID/CLS_SECRET_KEY`，仅在 `TENCENTCLOUD_SECRET_ID/TENCENTCLOUD_SECRET_KEY` 两项均完整时整体回退；都不完整则插件启动失败，不允许混用半组凭证，也不把真实值写入 YAML。
 
 用户在安装后修改内容采集开关时，追加 `--config-only`。该模式先确认插件已安装，只更新受管配置，不调用 plugin manager、不修改依赖；配置变更仍需用户确认，并在完成后重新走重启门禁。
 
-该映射不会替用户持久化密钥。用户自行重启时，目标进程必须通过终端、IDE Secret、LaunchAgent/systemd 或其他受控 Secret 注入方式继承一组完整变量；由 Skill 协助重启时，Skill 会先校验当前进程中的本地 CLS 与模型凭证，再通过显式白名单传给新 DSH 子进程。因此用户批准重启计划后可由 Skill 自动完成 Web Profile 重启和 AK/SK 交接，不要求用户手工重启；但重启会中断会话，仍必须先取得明确确认。
+该映射不会替用户持久化密钥。用户自行重启时，目标进程必须通过终端、IDE Secret、LaunchAgent/systemd 或其他受控 Secret 注入方式继承一组完整变量（`CLS_API_KEY` 或 AK/SK）；由 Skill 协助重启时，Skill 会先校验当前进程中的本地 CLS 与模型凭证，再通过显式白名单传给新 DSH 子进程。因此用户批准重启计划后可由 Skill 自动完成 Web Profile 重启和凭证交接，不要求用户手工重启；但重启会中断会话，仍必须先取得明确确认。
 
 安装成功后脚本会：
 
@@ -149,7 +149,7 @@ python <Skill目录>/scripts/dsh_restart_gate.py \
   --user-confirmed-restart
 ```
 
-只有用户明确确认已重启目标 profile 时才能追加 `--user-confirmed-restart`。门禁不能仅凭该确认放行：它还必须从结构化进程清单中确认目标 Profile 唯一、新 PID 不属于安装前 PID 集合、启动时间晚于插件安装时间，并且新进程继承了一组完整 `CLS_SECRET_ID/CLS_SECRET_KEY` 或 `TENCENTCLOUD_SECRET_ID/TENCENTCLOUD_SECRET_KEY`。任一条件不满足时返回 `blocked` 和具体错误码，并以非零状态退出；只有全部满足才返回 `restart_confirmed_by_user`。执行 `verify_agent_traces.py --integration dsh` 时必须同时传入 `--restart-state-file`，脚本会在发起 SearchLog 前再次执行同一门禁，并校验 `--not-before-ms` 与安装状态完全一致。两条路径均只接受安装时间之后产生的测试 Trace。
+只有用户明确确认已重启目标 profile 时才能追加 `--user-confirmed-restart`。门禁不能仅凭该确认放行：它还必须从结构化进程清单中确认目标 Profile 唯一、新 PID 不属于安装前 PID 集合、启动时间晚于插件安装时间，并且新进程继承了一组完整 `CLS_API_KEY`、`CLS_SECRET_ID/CLS_SECRET_KEY` 或 `TENCENTCLOUD_SECRET_ID/TENCENTCLOUD_SECRET_KEY`。任一条件不满足时返回 `blocked` 和具体错误码，并以非零状态退出；只有全部满足才返回 `restart_confirmed_by_user`。执行 `verify_agent_traces.py --integration dsh` 时必须同时传入 `--restart-state-file`，脚本会在发起 SearchLog 前再次执行同一门禁，并校验 `--not-before-ms` 与安装状态完全一致。两条路径均只接受安装时间之后产生的测试 Trace。
 
 ## Trace 验证
 
