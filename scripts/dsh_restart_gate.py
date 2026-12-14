@@ -486,10 +486,10 @@ def check_gate(
                 state=state,
                 error_code=error_code,
                 diagnosis=(
-                    f"{profile} Profile 新进程未继承一组可验证的完整 CLS 凭证；"
+                    f"{profile} Profile 新进程未继承 CLS_API_KEY 或一组可验证的完整 CLS 凭证；"
                     f"当前状态为 {credential_state or 'unknown'}。"
                 ),
-                next_action="从具备完整 CLS_* 或 TENCENTCLOUD_* 凭证对的启动环境重新启动；不得进入 Trace 测试。",
+                next_action="从具备 CLS_API_KEY，或完整 CLS_* / TENCENTCLOUD_* 凭证对的启动环境重新启动；不得进入 Trace 测试。",
                 current_processes=current_processes,
                 previous_pids=previous_pids,
                 confirmed=True,

@@ -44,7 +44,7 @@ python <Skill目录>/scripts/eino_go_integration.py apply \
 固定安装的 SDK 版本：
 
 ```text
-github.com/TencentCloud/tencentcloud-agentobs-sdk-eino-go@v0.0.0-20261106122131-f06c2df11343
+github.com/TencentCloud/tencentcloud-agentobs-sdk-eino-go@v0.1.1
 ```
 
 Skill 在 `main` 包目录创建托管文件 `agentobs_setup.go`：

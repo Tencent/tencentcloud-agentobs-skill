@@ -324,6 +324,8 @@ def runtime_environment(args: argparse.Namespace, status_file: Path | None) -> t
     })
     if getattr(args, "network", "public") == "intranet":
         environment["CLS_NETWORK"] = "intranet"
+    else:
+        environment.pop("CLS_NETWORK", None)
     if sys.platform == "darwin":
         environment.setdefault("no_proxy", "*")
     if status_file:
@@ -408,6 +410,7 @@ def main() -> None:
         p.add_argument("--python")
         p.add_argument("--auth", choices=AUTH_MODES, default="secret")
         p.add_argument("--api-key", help="Prompt-provided CLS API Key; never printed")
+        p.add_argument("--api-key-stdin", action="store_true", help="Read the CLS API Key from stdin and store it in the Skill credential file")
 
     def runtime(p: argparse.ArgumentParser) -> None:
         common(p)
@@ -429,6 +432,9 @@ def main() -> None:
     runtime(run_parser)
     run_parser.add_argument("command_args", nargs=argparse.REMAINDER)
     args = parser.parse_args()
+    from credential_compat import persist_api_key_from_args
+
+    persist_api_key_from_args(args, parser)
     if args.api_key and args.auth != "api-key":
         parser.error("--api-key is only valid when --auth=api-key")
     try:

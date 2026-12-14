@@ -76,7 +76,7 @@ Skill 在每个目标 profile 的 `cordis.patch.yml` 写入受管配置：Endpoi
 
 用户在安装后修改内容采集开关时，追加 `--config-only`。该模式先确认插件已安装，只更新受管配置，不调用 plugin manager、不修改依赖；配置变更仍需用户确认，并在完成后重新走重启门禁。
 
-该映射不会替用户持久化密钥。用户自行重启时，目标进程必须通过终端、IDE Secret、LaunchAgent/systemd 或其他受控 Secret 注入方式继承一组完整变量（`CLS_API_KEY` 或 AK/SK）；由 Skill 协助重启时，Skill 会先校验当前进程中的本地 CLS 与模型凭证，再通过显式白名单传给新 DSH 子进程。因此用户批准重启计划后可由 Skill 自动完成 Web Profile 重启和凭证交接，不要求用户手工重启；但重启会中断会话，仍必须先取得明确确认。
+该映射不会替用户持久化密钥。用户自行重启时，目标进程必须通过终端、IDE Secret、LaunchAgent/systemd 或其他受控 Secret 注入方式继承一组完整变量（`CLS_API_KEY` 或 AK/SK）；由 Skill 协助重启时，API Key 模式会从进程环境或 Skill 凭证文件读取 `CLS_API_KEY` 并注入新进程；Skill 会先校验当前进程中的本地 CLS 与模型凭证，再通过显式白名单传给新 DSH 子进程。因此用户批准重启计划后可由 Skill 自动完成 Web Profile 重启和凭证交接，不要求用户手工重启；但重启会中断会话，仍必须先取得明确确认。
 
 安装成功后脚本会：
 

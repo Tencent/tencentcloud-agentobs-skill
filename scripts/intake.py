@@ -23,7 +23,9 @@ from integration_catalog import (
 REGION_RE = re.compile(r"^[a-z]+(?:-[a-z0-9]+)+$")
 INTEGRATIONS = set(ALL_INTEGRATIONS)
 SKILLHUB_HOST = "skillhub.cn"
-SKILLHUB_SLUG = "tencentcloud-cls-agent-obs"
+SKILLHUB_SLUG = "tencentcloud-agentobs-skill"
+LEGACY_SKILLHUB_SLUGS = ("tencentcloud-cls-agent-obs",)
+SKILL_PACKAGE_MARKERS = (SKILLHUB_SLUG,) + LEGACY_SKILLHUB_SLUGS
 REGION_GUIDE_URL = "https://cloud.tencent.com/document/product/436/6224"
 REGION_FALLBACK_GUIDE_URL = "https://cloud.tencent.com/document/product/213/6091"
 TASK_MODES = {"integrate", "ensure", "verify", "analyze", "discover"}
@@ -69,11 +71,11 @@ def skill_name(path: Path) -> str | None:
 
 def classify_path(path: Path) -> str:
     lowered = path.name.lower()
-    if path.suffix.lower() == ".zip" and "tencentcloud-cls-agent-obs" in lowered:
+    if path.suffix.lower() == ".zip" and any(marker in lowered for marker in SKILL_PACKAGE_MARKERS):
         return "skill"
     if path.is_dir() and (
-        skill_name(path) == "cls-agent-obs"
-        or "tencentcloud-cls-agent-obs" in lowered
+        skill_name(path) in {"cls-agent-obs", SKILLHUB_SLUG}
+        or any(marker in lowered for marker in SKILL_PACKAGE_MARKERS)
     ):
         return "skill"
     if path.exists():
@@ -92,16 +94,24 @@ def classify_skill_url(value: str | None) -> dict[str, Any]:
         return {
             "status": "invalid",
             "url": value,
-            "question": "请提供完整的 SkillHub 网页地址，例如 https://skillhub.cn/skills/tencentcloud-cls-agent-obs。",
+            "question": "请提供完整的 SkillHub 网页地址，例如 https://skillhub.cn/skills/tencentcloud-agentobs-skill。",
         }
     hostname = (parsed.hostname or "").lower()
     path = parsed.path.rstrip("/")
     if hostname == SKILLHUB_HOST and path == f"/skills/{SKILLHUB_SLUG}":
         return {"status": "recognized", "url": value.strip(), "slug": SKILLHUB_SLUG}
+    if hostname == SKILLHUB_HOST and path in {f"/skills/{slug}" for slug in LEGACY_SKILLHUB_SLUGS}:
+        return {
+            "status": "recognized",
+            "url": value.strip(),
+            "slug": SKILLHUB_SLUG,
+            "legacy_slug": path.rsplit("/", 1)[-1],
+            "canonical_url": f"https://{SKILLHUB_HOST}/skills/{SKILLHUB_SLUG}",
+        }
     return {
         "status": "unrecognized",
         "url": value.strip(),
-        "question": "这个网址不是腾讯云 Agent 可观测 Skill 的 SkillHub 地址。请确认是否要使用 https://skillhub.cn/skills/tencentcloud-cls-agent-obs。",
+        "question": "这个网址不是腾讯云 Agent 可观测 Skill 的 SkillHub 地址。请确认是否要使用 https://skillhub.cn/skills/tencentcloud-agentobs-skill。",
     }
 
 

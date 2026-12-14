@@ -54,7 +54,7 @@ python <Skill目录>/scripts/springai_java_integration.py apply \
 自动声明的 Maven Central 依赖为：
 
 ```text
-com.tencentcloudapi.observability:tencentcloud-agentobs-sdk-springai-java:1.0.1
+com.tencentcloudapi.observability:tencentcloud-agentobs-sdk-springai-java:1.0.2
 ```
 
 Skill 在 Spring Boot 启动类同包创建 `ClsAgentObservabilityConfig.java`：

@@ -51,7 +51,7 @@
 
 ```text
 用这个 Skill 帮我接入一下：
-https://skillhub.cn/skills/tencentcloud-cls-agent-obs
+https://skillhub.cn/skills/tencentcloud-agentobs-skill
 ```
 
 推荐回复：

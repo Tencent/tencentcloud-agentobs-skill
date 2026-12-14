@@ -23,11 +23,11 @@ Skill 只安装固定版本，版本定义在脚本中并与下列文档一致�
 | --- | --- | --- |
 | Langfuse Python | `langfuse==3.15.0`、`opentelemetry-sdk==1.45.2`、`opentelemetry-exporter-otlp==1.45.2` | `scripts/langfuse_integration.py` |
 | Langfuse Node | `@langfuse/*@6.1.1`、`@opentelemetry/sdk-node@0.223.2`、`@opentelemetry/exporter-trace-otlp-proto@0.223.2` | `scripts/langfuse_integration.py` |
-| OpenAI Agents / AgentScope / LangChain | `tencentcloud-agentobs-sdk-*`（`0.0.2` / `0.1.5` / `0.0.2`） | `scripts/framework_sdk_integration.py` |
+| OpenAI Agents / AgentScope / LangChain | `tencentcloud-agentobs-sdk-*`（`0.0.3` / `0.1.6` / `0.0.4`） | `scripts/framework_sdk_integration.py` |
 | AgentScope Java / Spring AI Java | Maven 坐标固定版本 | 对应 `*_java_integration.py` |
 | Python 探针 | `tencentcloud-agentobs-python-agent==0.1.0b5`（PyPI），或校验 SHA-256 后的 latest 离线包 | `scripts/python_agent_integration.py` |
-| Pi Coding Agent SDK / Extension | `tencentcloud-agentobs-sdk-pi@0.1.0`（`pi install` 扩展或 `npm install` 内嵌） | `scripts/pi_sdk_integration.py` |
-| Eino Go | `tencentcloud-agentobs-sdk-eino-go@v0.0.0-20261106122131-f06c2df11343` | `scripts/eino_go_integration.py` |
+| Pi Coding Agent SDK / Extension | `tencentcloud-agentobs-sdk-pi@0.1.2`（`pi install` 扩展或 `npm install` 内嵌） | `scripts/pi_sdk_integration.py` |
+| Eino Go | `tencentcloud-agentobs-sdk-eino-go@v0.1.1` | `scripts/eino_go_integration.py` |
 
 包管理器子进程使用去除云凭证和 Langfuse 密钥后的环境变量运行，第三方安装脚本无法读取 API Key 或 AK/SK。
 

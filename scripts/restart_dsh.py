@@ -22,7 +22,11 @@ from typing import Dict, List, Sequence
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dsh_process
 import dsh_restart_gate
-from credential_compat import resolve_credential_pair
+from credential_compat import (
+    CredentialConfigurationError,
+    resolve_api_key,
+    resolve_credential_pair,
+)
 
 PS_BIN = Path("/bin/ps")
 LSOF_BIN = Path("/usr/sbin/lsof")
@@ -356,7 +360,12 @@ def wait_for_exit(pid: int, timeout_seconds: int = STOP_TIMEOUT_SECONDS) -> bool
 
 
 def restart_environment(dsh_home: str, node_bin: str) -> Dict[str, str]:
-    resolve_credential_pair("dsh")
+    try:
+        api_key: str | None = resolve_api_key()[0]
+    except CredentialConfigurationError:
+        api_key = None
+    if api_key is None:
+        resolve_credential_pair("dsh")
     environment = {
         key: value
         for key, value in os.environ.items()
@@ -368,6 +377,8 @@ def restart_environment(dsh_home: str, node_bin: str) -> Dict[str, str]:
         dict.fromkeys([node_directory, "/usr/bin", "/bin", "/usr/sbin", "/sbin"])
     )
     environment["DSH_HOME"] = dsh_home
+    if api_key:
+        environment["CLS_API_KEY"] = api_key
     return environment
 
 

@@ -23,7 +23,7 @@ from endpoint_resolver import resolve_upload_endpoint
 
 INTEGRATION = "pi-sdk"
 PACKAGE = "tencentcloud-agentobs-sdk-pi"
-PACKAGE_VERSION = "0.1.0"
+PACKAGE_VERSION = "0.1.2"
 MIN_NODE_VERSION = (22, 19, 0)
 MIN_PI_VERSION = (1, 3, 0)
 DEFAULT_SERVICE_NAME = "pi-coding-agent"
@@ -414,12 +414,18 @@ def main() -> None:
     p_run.add_argument("--no-capture-content", action="store_true")
     p_run.add_argument("--auth", choices=("secret", "api-key"), default="secret")
     p_run.add_argument("--api-key", help="Prompt-provided CLS API Key; never printed")
+    p_run.add_argument("--api-key-stdin", action="store_true", help="Read the CLS API Key from stdin and store it in the Skill credential file")
     p_run.add_argument("command", nargs=argparse.REMAINDER)
 
     p_verify = sub.add_parser("local-verify")
     p_verify.add_argument("--console-file", required=True)
 
     args = parser.parse_args()
+
+    from credential_compat import persist_api_key_from_args
+
+
+    persist_api_key_from_args(args, parser)
     if args.subcommand == "inspect":
         print(json.dumps(inspect_project(Path(args.project_dir).resolve()), ensure_ascii=False, indent=2))
     elif args.subcommand == "plan":

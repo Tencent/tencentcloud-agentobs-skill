@@ -275,6 +275,7 @@ final class {HELPER_NAME} {{
     private static Map<String, String> readCredentials() {{
         Path path = Path.of({credentials});
         Map<String, String> values = new HashMap<>();
+        if (!Files.isRegularFile(path)) return values;
         try {{
             for (String line : Files.readAllLines(path)) {{
                 int delimiter = line.indexOf('=');
@@ -289,9 +290,11 @@ final class {HELPER_NAME} {{
     }}
 
     private static String required(Map<String, String> values, String primary, String fallback) {{
-        String value = values.getOrDefault(primary, values.get(fallback));
+        String value = System.getenv(primary);
+        if (value == null || value.isBlank()) value = System.getenv(fallback);
+        if (value == null || value.isBlank()) value = values.getOrDefault(primary, values.get(fallback));
         if (value == null || value.isBlank()) {{
-            throw new IllegalStateException("Skill 凭证文件缺少 " + primary);
+            throw new IllegalStateException("环境变量和 Skill 凭证文件都缺少 " + primary);
         }}
         return value;
     }}
@@ -440,6 +443,7 @@ def main() -> None:
         child.add_argument("--entry-file")
         child.add_argument("--auth", choices=("secret", "api-key"), default="secret")
         child.add_argument("--api-key", help="Prompt-provided CLS API Key; never printed")
+        child.add_argument("--api-key-stdin", action="store_true", help="Read the CLS API Key from stdin and store it in the Skill credential file")
         if command in {"plan", "apply"}:
             child.add_argument("--endpoint", required=True)
             child.add_argument("--topic-id", required=True)
@@ -447,6 +451,9 @@ def main() -> None:
         if command == "apply":
             child.add_argument("--yes", action="store_true")
     args = parser.parse_args()
+    from credential_compat import persist_api_key_from_args
+
+    persist_api_key_from_args(args, parser)
     try:
         if args.command == "inspect":
             emit(inspect(args))

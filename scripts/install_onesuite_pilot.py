@@ -49,6 +49,7 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from credential_compat import credential_file_path
 from endpoint_resolver import resolve_upload_endpoint
 from integration_catalog import ONESUITE_AGENT_INTEGRATIONS, onesuite_agent_ids
 from progress import AGENT_OBSERVE_CONSOLE_URL, progress
@@ -185,7 +186,7 @@ def https_get(url: str, max_bytes: int, timeout: float = 30.0) -> bytes:
     parsed = urllib.parse.urlparse(url)
     if parsed.scheme != "https" or parsed.hostname != INSTALLER_HOST or parsed.port not in (None, 443):
         raise RuntimeError(f"Refusing non-approved URL: {url}")
-    request = urllib.request.Request(url, headers={"User-Agent": "tencentcloud-agentobs-skill/1.0.30"})
+    request = urllib.request.Request(url, headers={"User-Agent": "tencentcloud-agentobs-skill/1.0.40"})
     opener = urllib.request.build_opener(RejectRedirects())
     try:
         with opener.open(request, timeout=timeout) as response:
@@ -758,6 +759,13 @@ def installed_version(home: Path) -> Optional[str]:
 # ---------------------------------------------------------------------------
 
 
+API_KEY_MIN_ONESUITE = (1, 2, 12)
+
+
+def _version_tuple(version: str) -> tuple:
+    return tuple(int(part) for part in re.findall(r"\d+", version)[:3])
+
+
 def credential_transport(manifest: Dict[str, object]) -> str:
     return "env" if CREDENTIAL_ENV_CAPABILITY in (manifest.get("capabilities") or []) else "argv"
 
@@ -768,8 +776,18 @@ def render_posix_script(plan: Dict[str, object]) -> str:
     auth = str(plan.get("auth", "secret"))
     if auth == "api-key":
         credential_unset = "unset OS_APIKEY || true"
-        credential_read = """echo "请输入腾讯云 CLS API Key（输入时不显示，不会保存到文件或 shell 历史）"
-printf 'API Key: ';  IFS= read -rs OS_APIKEY;  echo
+        credential_file = q(str(credential_file_path()))
+        credential_read = f"""OS_APIKEY=""
+CRED_FILE={credential_file}
+if [ -f "$CRED_FILE" ] && [ ! -L "$CRED_FILE" ]; then
+  OS_APIKEY="$(awk 'index($0, "CLS_API_KEY=") == 1 {{ value = substr($0, 13) }} END {{ print value }}' "$CRED_FILE" | tr -d '\\r')"
+fi
+if [ -n "$OS_APIKEY" ]; then
+  echo "已从 Skill 凭证文件读取 CLS API Key（不显示）"
+else
+  echo "请输入腾讯云 CLS API Key（输入时不显示，不会保存到文件或 shell 历史）"
+  printf 'API Key: ';  IFS= read -rs OS_APIKEY;  echo
+fi
 if [ -z "$OS_APIKEY" ]; then
   echo "❌ API Key 不能为空" >&2
   exit 1
@@ -916,14 +934,17 @@ def write_private_file(path: Path, content: str, mode: int) -> None:
 # ---------------------------------------------------------------------------
 
 
-def _risks(installer: Dict[str, object], transport: str, additional_enabled: Sequence[str], windows: bool = False) -> List[str]:
+def _risks(installer: Dict[str, object], transport: str, additional_enabled: Sequence[str], windows: bool = False, auth: str = "secret") -> List[str]:
     risks = ["安装器会运行 npm 安装，修改所选 Agent 的 Hook/插件配置，并注册用户级自启动服务"]
     if installer.get("verification") != "manifest":
         risks.append("OneSuite manifest 未发布安装器 SHA-256；安装脚本会校验与本计划一致的安装器哈希，安装器更新后需重新生成")
     if windows:
         risks.append("Windows 安装器会按 -Version 自行下载 zip 安装包；manifest 未发布 zip 的 SHA-256，Skill 无法预先校验")
     if transport != "env":
-        risks.append("当前 OneSuite 版本只支持命令行参数传入凭证；安装器运行期间参数中含 SecretId/SecretKey（密钥由你在终端输入，Skill 不接触）")
+        if auth != "api-key":
+            risks.append("当前 OneSuite 版本只支持命令行参数传入凭证；安装器运行期间参数中含 SecretId/SecretKey（密钥由你在终端输入，Skill 不接触）")
+    if auth == "api-key":
+        risks.append("API Key 以 --cls-api-key / -ClsApiKey 参数传给安装器；安装器运行期间同机其他进程可通过进程列表看到该参数")
     if additional_enabled:
         risks.append("以下已启用 Agent 会继续上报到同一 Topic：" + ",".join(additional_enabled))
     return risks
@@ -967,6 +988,12 @@ def build_plan(
     selected = list(selection["selected_agents"])
     additional_enabled = sorted(set(enabled_summary["enabled_agents"]) - set(selected)) if selected else []
 
+    if auth == "api-key" and _version_tuple(str(manifest["version"])) < API_KEY_MIN_ONESUITE:
+        raise ValueError(
+            f"OneSuite-Pilot {manifest['version']} 不支持 API Key；需要 >= "
+            + ".".join(map(str, API_KEY_MIN_ONESUITE))
+        )
+
     plan: Dict[str, object] = {
         "integration": integration,
         "platform": system,
@@ -1004,7 +1031,7 @@ def build_plan(
         "planned_local_writes": planned_paths(home, selected, system),
         "automatic_update": False,
         "system_service": False,
-        "risks": _risks(installer, transport, additional_enabled, system == "Windows"),
+        "risks": _risks(installer, transport, additional_enabled, system == "Windows", auth),
         "secret_values_in_output": False,
     }
     if node_version is None and system != "Windows":
@@ -1181,9 +1208,14 @@ def main() -> None:
     parser.add_argument("--agents", help="用户从探测结果中选择的 OneSuite Agent ID，逗号分隔")
     parser.add_argument("--onesuite-version", help="--yes 时必须等于计划中的 OneSuite 版本")
     parser.add_argument("--auth", choices=("secret", "api-key"), default="secret")
+    parser.add_argument("--api-key", help="Prompt-provided CLS API Key; stored to the Skill credential file, never printed")
+    parser.add_argument("--api-key-stdin", action="store_true", help="Read the CLS API Key from stdin and store it in the Skill credential file")
     parser.add_argument("--yes", action="store_true", help="用户确认后：备份配置并生成安装脚本")
     parser.add_argument("--verify-installation", action="store_true", help="用户执行安装脚本后的本机检查")
     args = parser.parse_args()
+    from credential_compat import persist_api_key_from_args
+
+    persist_api_key_from_args(args, parser)
 
     try:
         if args.verify_installation:

@@ -25,13 +25,20 @@ CREDENTIAL_PAIRS = (
         "TENCENTCLOUD_SECRET_ID/TENCENTCLOUD_SECRET_KEY",
     ),
 )
+API_KEY_CREDENTIAL = "CLS_API_KEY"
 SYSTEM_PATH = "/usr/bin:/bin:/usr/sbin:/sbin"
 
 
 def credential_state_from_environment(
     environment: Mapping[str, str],
 ) -> tuple[str, str | None, List[str]]:
-    visible = sorted(key for pair in CREDENTIAL_PAIRS for key in pair[:2] if environment.get(key))
+    visible = sorted(
+        key
+        for key in [k for pair in CREDENTIAL_PAIRS for k in pair[:2]] + [API_KEY_CREDENTIAL]
+        if environment.get(key)
+    )
+    if environment.get(API_KEY_CREDENTIAL):
+        return "complete", API_KEY_CREDENTIAL, visible
     states = []
     for secret_id, secret_key, source in CREDENTIAL_PAIRS:
         first = bool(environment.get(secret_id))
@@ -45,7 +52,7 @@ def credential_state_from_environment(
 def selected_environment(items: Iterable[bytes]) -> Dict[str, str]:
     allowed = {
         key for pair in CREDENTIAL_PAIRS for key in pair[:2]
-    } | {"DSH_HOME"}
+    } | {"DSH_HOME", API_KEY_CREDENTIAL}
     result: Dict[str, str] = {}
     for item in items:
         key, separator, value = item.partition(b"=")

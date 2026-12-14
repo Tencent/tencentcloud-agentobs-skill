@@ -789,6 +789,8 @@ def main() -> None:
     parser.add_argument("--topic-id", required=True)
     parser.add_argument("--service-name", required=True)
     parser.add_argument("--auth", choices=("secret", "api-key"), default="secret")
+    parser.add_argument("--api-key", help="Prompt-provided CLS API Key; stored to the Skill credential file, never printed")
+    parser.add_argument("--api-key-stdin", action="store_true", help="Read the CLS API Key from stdin and store it in the Skill credential file")
     parser.add_argument(
         "--capture-content",
         type=parse_bool,
@@ -807,6 +809,9 @@ def main() -> None:
     )
     parser.add_argument("--yes", action="store_true")
     args = parser.parse_args()
+    from credential_compat import persist_api_key_from_args
+
+    persist_api_key_from_args(args, parser)
     try:
         result = execute(
             Path(args.detector).expanduser().absolute(),

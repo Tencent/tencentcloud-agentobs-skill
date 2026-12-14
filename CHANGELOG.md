@@ -2,6 +2,30 @@
 
 本文件记录 `tencentcloud-agentobs-skill` 的版本变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [1.0.40]
+
+### Fixed
+
+- Eino Go：生成的 `agentobs_setup.go` 按鉴权方式只声明实际使用的凭证变量，修复两种鉴权模式下 `go build` 均失败的问题。
+- Python 框架 SDK 升级到支持 `CLS_API_KEY` 的版本：OpenAI Agents `0.0.3`、AgentScope `0.1.6`、LangChain `0.0.4`；Pi SDK 升级到 `0.1.2`。
+- DeepSeek Harness：重启门禁与重启环境接受单独的 `CLS_API_KEY`，Skill 重启时从凭证文件注入。
+- `intake.py` 识别 `https://skillhub.cn/skills/tencentcloud-agentobs-skill`，旧 slug 兼容并返回新地址。
+- 框架 SDK 的 `--python` 不再解析 venv 符号链接，避免 SDK 被装到 venv 之外。
+- AgentScope `synthetic-verify` 不再调用 SDK 的 `cls_config verify`（该命令未 flush 即报成功），改为强制 flush 并以 CLS 返回的 request_id 判定。
+
+### Changed
+
+- prompt 中的 CLS API Key 在用户确认后保存到 Skill 专属凭证文件（0600、git 忽略），长期运行的应用可直接读取；新增 `--api-key-stdin`，避免 Key 出现在进程参数中。
+- Java（Spring AI / AgentScope Java）优先读取环境变量 `CLS_API_KEY`，其次 Skill 凭证文件。
+- `check_env.py` 在 API Key 模式下单独输出 `CLOUD_API_CREDENTIALS`，只有 API Key 时提示跳过建资源、回读需补 AK/SK；缺 Key 时引导到 Agent 可观测控制台。
+- OneSuite API Key 模式校验 onesuite-pilot ≥ 1.2.12，优先读取已保存的 Key，并在 `risks` 中提示参数可见性。
+- Python 探针公网模式清除继承的 `CLS_NETWORK`。
+- Langfuse 模板文档以 API Key 为默认；同步 Java、Eino、Pi、Go 版本号文档。
+
+### Verified
+
+- 广州地域真实 Topic 上，以 API Key 上报并用 SearchLog 回读：LangChain、OpenAI Agents、AgentScope Python、AgentScope Java、Spring AI、Eino、Python 探针、Langfuse Python/TypeScript、Pi SDK；错误 Key 返回 401。
+
 ## [1.0.39]
 
 ### Added

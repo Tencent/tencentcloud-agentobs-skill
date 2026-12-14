@@ -609,6 +609,7 @@ def main() -> None:
     parser.add_argument("--service-name")
     parser.add_argument("--auth", choices=("secret", "api-key"), default="secret")
     parser.add_argument("--api-key", help="Prompt-provided CLS API Key; never printed")
+    parser.add_argument("--api-key-stdin", action="store_true", help="Read the CLS API Key from stdin and store it in the Skill credential file")
     parser.add_argument(
         "--entrypoint",
         help="项目内相对入口路径；自动识别到多个或零个入口时必须提供",
@@ -618,6 +619,9 @@ def main() -> None:
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--timeout", type=int, default=120)
     args = parser.parse_args()
+    from credential_compat import persist_api_key_from_args
+
+    persist_api_key_from_args(args, parser)
 
     project_dir = Path(args.project_dir).expanduser().resolve()
     if not project_dir.is_dir():

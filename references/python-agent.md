@@ -37,13 +37,13 @@ python <Skill目录>/scripts/python_agent_integration.py inspect --project-dir <
 python <Skill目录>/scripts/python_agent_integration.py plan  --project-dir <项目> [--source offline]
 python <Skill目录>/scripts/python_agent_integration.py apply --project-dir <项目> [--source offline] --yes
 python <Skill目录>/scripts/python_agent_integration.py local-verify --project-dir <项目> --region <Region> --topic-id <TopicID> --service-name <应用名> [--auth secret|api-key]
-python <Skill目录>/scripts/python_agent_integration.py run --project-dir <项目> --region <Region> --topic-id <TopicID> --service-name <应用名> [--auth secret|api-key] [--api-key <prompt中的CLSAPIKey>] [--network public|intranet] [--content-mode off] -- python app.py
+python <Skill目录>/scripts/python_agent_integration.py run --project-dir <项目> --region <Region> --topic-id <TopicID> --service-name <应用名> [--auth secret|api-key] [--api-key-stdin] [--network public|intranet] [--content-mode off] -- python app.py
 ```
 
 ## 凭证与配置
 
 - 探针认 `CLS_REGION`、`CLS_TRACE_TOPIC_ID`、`OTEL_SERVICE_NAME`，鉴权用 `CLS_SECRET_ID/KEY` 或 `CLS_API_KEY`（二选一）。`run` 在内存中把 Skill 凭证映射为探针变量，不写入任何文件。
-- 鉴权由 `--auth` 选择：`secret`（默认）把 `TENCENTCLOUD_SECRET_ID/KEY` 或 Skill 凭证文件映射为 `CLS_SECRET_ID/KEY`；`api-key` 优先使用 `--api-key`，其次从进程环境或 Skill 凭证文件读入 `CLS_API_KEY`，再写入探针进程，同时移除 SecretId/SecretKey。控制台生成的 AI 接入 prompt 可以直接携带 `鉴权方式：API Key` 与 `API Key`，Skill 应解析后用该值调用运行时子命令；不要把 API Key 写入配置、Shell 启动文件、项目代码或日志。
+- 鉴权由 `--auth` 选择：`secret`（默认）把 `TENCENTCLOUD_SECRET_ID/KEY` 或 Skill 凭证文件映射为 `CLS_SECRET_ID/KEY`；`api-key` 从进程环境或 Skill 凭证文件读入 `CLS_API_KEY`，再写入探针进程，同时移除 SecretId/SecretKey。控制台生成的 AI 接入 prompt 携带 `鉴权方式：API Key` 与 `API Key` 时，先用 `--api-key-stdin` 保存到 Skill 凭证文件（0600）；不要把 API Key 写入项目代码、Shell 启动文件或日志。选择公网时会清除继承的 `CLS_NETWORK`。
 - 用户自行长期运行（服务、容器、CI）时，在其部署环境中设置上述变量并用 `agentobs-instrument <原命令>` 启动；建议使用只有 `cls:PushLog` 权限的子账号。直接运行 `agentobs-instrument` 而不设置这些变量时，探针不启动并在 stderr 提示缺少哪一项。
 - `api-key` 鉴权不做 STS 校验，真实可用性以 `local-verify` 和 `run` 后的 Trace 回读为准。
 - macOS 上 `run` 默认设置 `no_proxy='*'`（gunicorn fork 兼容）；pip 子进程不继承云凭证。

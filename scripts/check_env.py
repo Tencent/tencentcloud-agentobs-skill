@@ -101,6 +101,9 @@ def resolve_region(prompt_region: str, env_region: Optional[str]) -> str:
     return prompt_region
 
 
+API_KEY_GUIDE_URL = "https://console.cloud.tencent.com/cls/agent/observe"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Check CLS process environment without displaying values"
@@ -116,6 +119,7 @@ def main() -> None:
     parser.add_argument("--temporary-credential", action="store_true")
     parser.add_argument("--auth", choices=("secret", "api-key"), default="secret")
     parser.add_argument("--api-key", help="Prompt-provided CLS API Key; never printed")
+    parser.add_argument("--api-key-stdin", action="store_true", help="Read the CLS API Key from stdin and store it in the Skill credential file")
     parser.add_argument("--configured-recheck", action="store_true")
     parser.add_argument(
         "--host-mode",
@@ -123,6 +127,9 @@ def main() -> None:
         default="unknown",
     )
     args = parser.parse_args()
+    from credential_compat import persist_api_key_from_args
+
+    persist_api_key_from_args(args, parser)
 
     if args.integration != "langfuse" and args.runtime:
         parser.error("--runtime is only valid when --integration=langfuse")
@@ -239,12 +246,19 @@ def main() -> None:
         api_key_auth = args.auth == "api-key"
         print(f"CLS_CREDENTIAL_SOURCE: {credential_source}")
         print(f"CLS_CREDENTIAL_FILE: {credential_file_path()}")
-        print(f"CLS_CREDENTIAL_GUIDE_URL: {CREDENTIAL_GUIDE_URL}")
-        print(f"CLS_CREDENTIAL_DOC_URL: {CREDENTIAL_DOC_URL}")
-        print(
-            "CLS_CREDENTIAL_GUIDE: "
-            f"[打开腾讯云 API 密钥管理（CAM）]({CREDENTIAL_GUIDE_URL})"
-        )
+        if api_key_auth:
+            print(f"CLS_CREDENTIAL_GUIDE_URL: {API_KEY_GUIDE_URL}")
+            print(
+                "CLS_CREDENTIAL_GUIDE: "
+                f"[打开 Agent 可观测控制台，在应用「系统设置 → API Key」中创建或复制 Key]({API_KEY_GUIDE_URL})"
+            )
+        else:
+            print(f"CLS_CREDENTIAL_GUIDE_URL: {CREDENTIAL_GUIDE_URL}")
+            print(f"CLS_CREDENTIAL_DOC_URL: {CREDENTIAL_DOC_URL}")
+            print(
+                "CLS_CREDENTIAL_GUIDE: "
+                f"[打开腾讯云 API 密钥管理（CAM）]({CREDENTIAL_GUIDE_URL})"
+            )
         print("CLS_PROGRESS_COMPLETED: 已识别接入方式和 Region")
         print("CLS_PROGRESS_COMPLETED: 已检查当前进程和 Skill 专属凭证文件")
         print(
@@ -252,7 +266,7 @@ def main() -> None:
         )
         print("CLS_USER_ACTIONS:")
         print(
-            "1. 获取 CLS API Key。"
+            "1. 打开上方 Agent 可观测控制台链接，获取 CLS API Key；也可以直接在对话中提供，Skill 会保存到专属凭证文件。"
             if api_key_auth
             else "1. 打开上方 CAM 链接并获取 SecretId、SecretKey。"
         )
@@ -320,8 +334,22 @@ def main() -> None:
     print("CLS_ENV_STATUS: READY")
     print("CLS_PROGRESS_COMPLETED: 已完成接入方式、Region 和凭证可见性检查")
     if args.auth == "api-key":
-        print("CLS_PROGRESS_NEXT: 进行 SDK/探针初始化校验，然后展示 CLS 资源计划")
-        print("CLS_PROGRESS_EXPECTED_RESULT: 完成本地校验并生成待确认资源计划")
+        try:
+            resolve_credential_pair(args.integration if args.integration == "dsh" else None)
+            cloud_api_ready = True
+        except CredentialConfigurationError:
+            cloud_api_ready = False
+        print(f"CLOUD_API_CREDENTIALS: {'configured' if cloud_api_ready else 'missing'}")
+        if cloud_api_ready:
+            print("CLS_PROGRESS_NEXT: 使用 SecretId/SecretKey 完成 STS 校验与资源计划；上报使用 API Key")
+            print("CLS_PROGRESS_EXPECTED_RESULT: 生成待确认资源计划，接入后用 Trace 回读确认上报")
+        else:
+            print(
+                "CLS_CLOUD_API_NOTE: 只有 API Key：API Key 只能上报数据。请使用 prompt 中已有的日志主题 ID，"
+                "跳过建资源和 STS 校验；Trace 回读需要 SecretId/SecretKey，缺少时改为本地上报检查并请用户在控制台查看调用链。"
+            )
+            print("CLS_PROGRESS_NEXT: 确认 prompt 中已提供日志主题 ID，然后直接进入接入计划")
+            print("CLS_PROGRESS_EXPECTED_RESULT: 生成接入计划；上报结果由控制台调用链确认")
     else:
         print("CLS_PROGRESS_NEXT: 进行 STS 有效性校验，然后展示 CLS 资源计划")
         print("CLS_PROGRESS_EXPECTED_RESULT: 获得 valid 的 STS 结果并生成待确认资源计划")

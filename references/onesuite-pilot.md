@@ -84,7 +84,7 @@ bash ~/.onesuite-pilot-install/install-1.2.10.sh
 
 - 安装用密钥由用户在脚本中以隐藏输入读取，只存在于该终端进程的变量中，结束时清除，不写入文件或 shell 历史。
 - SecretId/SecretKey 模式：manifest `capabilities` 包含 `credential-env` 时，脚本通过 `ONESUITE_PILOT_CLS_SECRET_ID` / `ONESUITE_PILOT_CLS_SECRET_KEY` 传给安装器；否则以 `--cls-secret-id` / `--cls-secret-key` 参数传入，安装器运行期间参数可被同机进程观察，计划 `risks` 中会提示。
-- CLS API Key 模式：脚本通过 `--cls-api-key`（macOS/Linux）或 `-ClsApiKey`（Windows）参数传入安装器，不落盘、不回显。
+- CLS API Key 模式：需 onesuite-pilot ≥ 1.2.12（计划阶段校验 manifest 版本）。macOS/Linux 脚本优先读取 Skill 凭证文件中已保存的 `CLS_API_KEY`，没有时再隐藏输入；随后以 `--cls-api-key`（Windows 为 `-ClsApiKey`）参数传入安装器，不回显。安装器运行期间该参数可被同机进程观察，计划 `risks` 中会提示。
 - Skill 自身调用 CLS API（资源准备、Trace 回查）时，仍从 `<Skill目录>/.credentials/credentials.env` 或当前进程读取，见 `references/credential-setup.md`。
 - 支持 CLS API Key 与 SecretId/SecretKey 二选一；用户只有 UIN 或要求弱鉴权时，明确告知暂不支持。
 

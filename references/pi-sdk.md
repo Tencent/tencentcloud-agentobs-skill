@@ -1,11 +1,11 @@
 # Pi Coding Agent SDK / Extension 接入指南（`pi-sdk`）
 
-适用于 [Pi coding agent](https://pi.dev)（`@earendil-works/pi-coding-agent` ≥ 1.3.0，Node.js ≥ 22.19.0），使用官方扩展包 `tencentcloud-agentobs-sdk-pi`（固定版本 `0.1.0`）直接订阅 Pi 原生扩展事件并上报 5 层 Span（`entry → agent → step → chat / tool`）到腾讯云 CLS 或 OTLP/HTTP。
+适用于 [Pi coding agent](https://pi.dev)（`@earendil-works/pi-coding-agent` ≥ 1.3.0，Node.js ≥ 22.19.0），使用官方扩展包 `tencentcloud-agentobs-sdk-pi`（固定版本 `0.1.2`）直接订阅 Pi 原生扩展事件并上报 5 层 Span（`entry → agent → step → chat / tool`）到腾讯云 CLS 或 OTLP/HTTP。
 
 ## 适用场景与去重
 
-- **Pi CLI 扩展模式（推荐）**：通过 `pi install npm:tencentcloud-agentobs-sdk-pi@0.1.0`（全局 `~/.pi/agent/settings.json`）或 `pi install -l npm:tencentcloud-agentobs-sdk-pi@0.1.0`（项目级 `.pi/settings.json`）安装，修改环境变量后需重启 Pi 或执行 `/reload`。
-- **SDK 内嵌模式**：项目直接依赖 `@earendil-works/pi-coding-agent` 时，执行 `npm install tencentcloud-agentobs-sdk-pi@0.1.0`，并在 `DefaultResourceLoader` 中传入 `extensionFactories: [createAgentObsExtension({ serviceName })]`。
+- **Pi CLI 扩展模式（推荐）**：通过 `pi install npm:tencentcloud-agentobs-sdk-pi@0.1.2`（全局 `~/.pi/agent/settings.json`）或 `pi install -l npm:tencentcloud-agentobs-sdk-pi@0.1.2`（项目级 `.pi/settings.json`）安装，修改环境变量后需重启 Pi 或执行 `/reload`。
+- **SDK 内嵌模式**：项目直接依赖 `@earendil-works/pi-coding-agent` 时，执行 `npm install tencentcloud-agentobs-sdk-pi@0.1.2`，并在 `DefaultResourceLoader` 中传入 `extensionFactories: [createAgentObsExtension({ serviceName })]`。
 - **避免重复上报**：不要与 OneSuite-Pilot（`pi-coding-agent`）或其他可观测扩展同时启用，否则同一次对话会产生重复 Trace。
 
 ## 执行流程

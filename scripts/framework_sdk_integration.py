@@ -35,9 +35,9 @@ PACKAGES = {
 # release from being pulled into the user's project. Update together with
 # references/*-sdk.md when a new adapter version is validated.
 PACKAGE_VERSIONS = {
-    "openai-agents": "0.0.2",
-    "agentscope": "0.1.5",
-    "langchain": "0.0.2",
+    "openai-agents": "0.0.3",
+    "agentscope": "0.1.6",
+    "langchain": "0.0.4",
 }
 
 
@@ -140,7 +140,7 @@ def resolve_python(root: Path, explicit: str | None) -> Path:
     candidates = [Path(explicit).expanduser()] if explicit else interpreter_candidates(root)
     for candidate in candidates:
         try:
-            resolved = candidate.resolve()
+            resolved = candidate.absolute()
         except OSError:
             continue
         if resolved.is_file():
@@ -588,6 +588,51 @@ def local_verify(args: argparse.Namespace) -> dict[str, Any]:
     return payload
 
 
+# The SDK's own ``cls_config verify`` buffers the span and reports success
+# without flushing, so the Skill drives the exporter and records the real
+# put_log_raw outcome instead.
+AGENTSCOPE_SYNTHETIC_CHECK = r"""
+import json, time
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+from tencentcloud_agentobs_sdk_agentscope.cls_cloud_exporter import CLSCloudExporter
+
+memory = InMemorySpanExporter()
+provider = TracerProvider()
+provider.add_span_processor(SimpleSpanProcessor(memory))
+with provider.get_tracer("agentobs-skill-verify").start_as_current_span(
+    "agentobs-verify-test",
+    attributes={
+        "gen_ai.span.kind": "agent",
+        "gen_ai.system": "agentscope",
+        "gen_ai.operation.name": "verify",
+        "sessionID": f"verify-{int(time.time())}",
+        "verify": "true",
+    },
+):
+    pass
+exporter = CLSCloudExporter()
+result = {"uploaded": 0, "error": None, "request_id": None}
+original = exporter._raw_client.put_log_raw
+
+def tracked(*args, **kwargs):
+    try:
+        response = original(*args, **kwargs)
+    except Exception as exc:
+        result["error"] = f"{type(exc).__name__}: {str(exc)[:300]}"
+        raise
+    result["uploaded"] += 1
+    result["request_id"] = getattr(response, "get_request_id", lambda: None)()
+    return response
+
+exporter._raw_client.put_log_raw = tracked
+exporter.export(memory.get_finished_spans())
+exporter.shutdown()
+print(json.dumps(result))
+"""
+
+
 def synthetic_verify(args: argparse.Namespace) -> dict[str, Any]:
     if args.integration != "agentscope":
         raise ValueError("合成上报检查仅适用于 AgentScope SDK")
@@ -617,7 +662,7 @@ def synthetic_verify(args: argparse.Namespace) -> dict[str, Any]:
         }
     )
     completed = subprocess.run(
-        [str(python), "-m", "tencentcloud_agentobs_sdk_agentscope.cls_config", "verify"],
+        [str(python), "-c", AGENTSCOPE_SYNTHETIC_CHECK],
         cwd=root,
         env=child_environment,
         check=False,
@@ -625,20 +670,26 @@ def synthetic_verify(args: argparse.Namespace) -> dict[str, Any]:
         text=True,
         timeout=60,
     )
-    passed = completed.returncode == 0
+    try:
+        upload = json.loads(completed.stdout.strip().splitlines()[-1])
+    except (IndexError, ValueError):
+        upload = {"uploaded": 0, "error": None}
+    passed = completed.returncode == 0 and upload.get("uploaded", 0) > 0 and not upload.get("error")
+    failure_output = upload.get("error") or completed.stderr.strip()[-1000:] or completed.stdout.strip()[-1000:]
     payload = {
         "status": "synthetic_check_passed" if passed else "failed",
         "integration": args.integration,
         "python": str(python),
         "credential_source": source,
         "synthetic_trace_sent": passed,
+        "cls_request_id": upload.get("request_id") if passed else None,
         "real_trace_verified": False,
         "credentials_exposed": False,
-        "diagnosis": None if passed else (completed.stderr.strip()[-1000:] or completed.stdout.strip()[-1000:]),
+        "diagnosis": None if passed else re.sub(r"cls_ik_[A-Za-z0-9_\-.]+", "cls_ik_***", failure_output),
         "next_action": (
-            "合成检查通过；仍需经用户确认运行真实 Agent 请求并回查。"
+            "合成 Span 已被 CLS 接收；仍需经用户确认运行真实 Agent 请求并回查。"
             if passed
-            else "根据 SDK 输出检查配置或网络后重试。"
+            else "根据 CLS 返回检查 Endpoint、Topic、凭证或网络后重试。"
         ),
     }
     emit(payload, 0 if passed else 5)
@@ -651,6 +702,7 @@ def add_common(parser: argparse.ArgumentParser, *, resources: bool) -> None:
     parser.add_argument("--python")
     parser.add_argument("--auth", choices=("secret", "api-key"), default="secret")
     parser.add_argument("--api-key", help="Prompt-provided CLS API Key; never printed")
+    parser.add_argument("--api-key-stdin", action="store_true", help="Read the CLS API Key from stdin and store it in the Skill credential file")
     if resources:
         parser.add_argument("--endpoint", required=True)
         parser.add_argument("--topic-id", required=True)
@@ -684,6 +736,9 @@ def main() -> None:
     add_common(synthetic_parser, resources=True)
     synthetic_parser.add_argument("--yes", action="store_true")
     args = parser.parse_args()
+    from credential_compat import persist_api_key_from_args
+
+    persist_api_key_from_args(args, parser)
     try:
         if args.command == "inspect":
             root = Path(args.project_dir).expanduser().resolve()

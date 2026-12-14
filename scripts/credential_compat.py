@@ -379,6 +379,79 @@ def resolve_api_key(
     )
 
 
+_API_KEY_PATTERN = re.compile(r"^[A-Za-z0-9_\-.]{16,512}$")
+
+
+def api_key_fingerprint(api_key: str) -> str:
+    return f"{api_key[:7]}…{api_key[-4:]}" if len(api_key) > 12 else "***"
+
+
+def store_api_key(api_key: str, credential_file: Path | None = None) -> Path:
+    """Persist a user-provided CLS API Key to the owner-only Skill credential file.
+
+    Other keys already in the file are preserved; the write is atomic and the
+    resulting file is 0600 so long-running applications can read it later.
+    """
+    value = api_key.strip()
+    if not _API_KEY_PATTERN.fullmatch(value):
+        raise CredentialConfigurationError("CLS API Key format is invalid")
+    path = (credential_file or credential_file_path()).expanduser()
+    existing = read_credential_file(path) if path.exists() else {}
+    existing[API_KEY_KEY] = value
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if os.name != "nt":
+        os.chmod(path.parent, 0o700)
+    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+            handle.write("# Managed by tencentcloud-agentobs-skill. Do not commit.\n")
+            for key in sorted(existing):
+                handle.write(f"{key}={existing[key]}\n")
+        os.replace(temporary, path)
+    finally:
+        if temporary.exists():
+            temporary.unlink()
+    if os.name != "nt":
+        os.chmod(path, 0o600)
+    return path
+
+
+def persist_request_api_key(api_key: str | None, from_stdin: bool = False) -> str | None:
+    """Store a prompt-provided API Key (argv or stdin) and return its fingerprint."""
+    if from_stdin:
+        import sys
+
+        api_key = sys.stdin.readline().strip()
+        if not api_key:
+            raise CredentialConfigurationError("No CLS API Key received on stdin")
+    if not api_key:
+        return None
+    store_api_key(api_key)
+    return api_key_fingerprint(api_key.strip())
+
+
+def persist_api_key_from_args(args, parser) -> None:
+    """Store ``--api-key`` / ``--api-key-stdin`` input before the script continues."""
+    import sys
+
+    from_stdin = bool(getattr(args, "api_key_stdin", False))
+    value = getattr(args, "api_key", None)
+    if (value or from_stdin) and getattr(args, "auth", "api-key") != "api-key":
+        parser.error("--api-key/--api-key-stdin require --auth api-key")
+    try:
+        fingerprint = persist_request_api_key(value, from_stdin=from_stdin)
+    except CredentialConfigurationError as exc:
+        parser.error(str(exc))
+    if fingerprint:
+        print(
+            f"CLS_API_KEY_STORED: {fingerprint} -> {credential_file_path()} (0600)",
+            file=sys.stderr,
+        )
+    if hasattr(args, "api_key"):
+        args.api_key = None
+
+
 def apply_python_probe_environment(
     auth: str = "secret",
     target: MutableMapping[str, str] | None = None,
