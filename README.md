@@ -1,6 +1,6 @@
 # 腾讯云 Agent 可观测 Skill
 
-`tencentcloud-agentobs-skill` 是一个 Agent Skill，帮助开发者把 AI Agent 的运行数据接入[腾讯云日志服务（CLS）Agent 可观测](https://console.cloud.tencent.com/cls/agent/observe)，并基于真实 Trace 分析错误、性能、Token 消耗与会话质量。
+`tencentcloud-agentobs-skill` 是一个 Agent Skill，帮助开发者把 AI Agent 的运行数据接入[腾讯云 Agent 可观测](https://console.cloud.tencent.com/cls/agent/observe)，并基于真实 Trace 分析错误、性能、Token 消耗与会话质量。
 
 Skill 由 `SKILL.md`、参考文档（`references/`）和 Python / Shell 辅助脚本（`scripts/`）组成，可在支持 Agent Skill 的客户端（如 WorkBuddy、CodeBuddy、Claude Code、Codex 等）中使用。
 
