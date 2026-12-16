@@ -412,7 +412,7 @@ def main() -> None:
     p_run.add_argument("--exporter", choices=("cls", "console", "otlp"), default="cls")
     p_run.add_argument("--console-file")
     p_run.add_argument("--no-capture-content", action="store_true")
-    p_run.add_argument("--auth", choices=("secret", "api-key"), default="secret")
+    p_run.add_argument("--auth", choices=("secret", "api-key"), default="api-key")
     p_run.add_argument("--api-key", help="Prompt-provided CLS API Key; never printed")
     p_run.add_argument("--api-key-stdin", action="store_true", help="Read the CLS API Key from stdin and store it in the Skill credential file")
     p_run.add_argument("command", nargs=argparse.REMAINDER)

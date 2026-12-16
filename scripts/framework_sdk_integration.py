@@ -285,7 +285,8 @@ _agentobs_os.environ["CLS_TOPIC_ID"] = {topic_id!r}
 _agentobs_os.environ["CLS_SERVICE_NAME"] = {service_name!r}
 '''
     if integration == "openai-agents":
-        body = f'''_agentobs_os.environ.setdefault(
+        body = f'''_agentobs_os.environ["CLS_AGENT_TYPE"] = {service_name!r}
+_agentobs_os.environ.setdefault(
     "OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT", {content_mode!r}
 )
 from tencentcloud_agentobs_sdk_openai_agent import setup as _setup_agentobs
@@ -700,7 +701,7 @@ def add_common(parser: argparse.ArgumentParser, *, resources: bool) -> None:
     parser.add_argument("--integration", choices=INTEGRATIONS, required=True)
     parser.add_argument("--project-dir", default=".")
     parser.add_argument("--python")
-    parser.add_argument("--auth", choices=("secret", "api-key"), default="secret")
+    parser.add_argument("--auth", choices=("secret", "api-key"), default="api-key")
     parser.add_argument("--api-key", help="Prompt-provided CLS API Key; never printed")
     parser.add_argument("--api-key-stdin", action="store_true", help="Read the CLS API Key from stdin and store it in the Skill credential file")
     if resources:

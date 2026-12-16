@@ -788,7 +788,7 @@ def main() -> None:
     parser.add_argument("--endpoint")
     parser.add_argument("--topic-id", required=True)
     parser.add_argument("--service-name", required=True)
-    parser.add_argument("--auth", choices=("secret", "api-key"), default="secret")
+    parser.add_argument("--auth", choices=("secret", "api-key"), default="api-key")
     parser.add_argument("--api-key", help="Prompt-provided CLS API Key; stored to the Skill credential file, never printed")
     parser.add_argument("--api-key-stdin", action="store_true", help="Read the CLS API Key from stdin and store it in the Skill credential file")
     parser.add_argument(

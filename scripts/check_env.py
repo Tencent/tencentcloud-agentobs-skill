@@ -117,7 +117,7 @@ def main() -> None:
     parser.add_argument("--project-dir", default=".")
     parser.add_argument("--runtime", choices=("python", "typescript"))
     parser.add_argument("--temporary-credential", action="store_true")
-    parser.add_argument("--auth", choices=("secret", "api-key"), default="secret")
+    parser.add_argument("--auth", choices=("secret", "api-key"), default="api-key")
     parser.add_argument("--api-key", help="Prompt-provided CLS API Key; never printed")
     parser.add_argument("--api-key-stdin", action="store_true", help="Read the CLS API Key from stdin and store it in the Skill credential file")
     parser.add_argument("--configured-recheck", action="store_true")

@@ -1207,7 +1207,7 @@ def main() -> None:
     parser.add_argument("--endpoint", help="可选；未提供时按 Region 自动选择 CLS Endpoint")
     parser.add_argument("--agents", help="用户从探测结果中选择的 OneSuite Agent ID，逗号分隔")
     parser.add_argument("--onesuite-version", help="--yes 时必须等于计划中的 OneSuite 版本")
-    parser.add_argument("--auth", choices=("secret", "api-key"), default="secret")
+    parser.add_argument("--auth", choices=("secret", "api-key"), default="api-key")
     parser.add_argument("--api-key", help="Prompt-provided CLS API Key; stored to the Skill credential file, never printed")
     parser.add_argument("--api-key-stdin", action="store_true", help="Read the CLS API Key from stdin and store it in the Skill credential file")
     parser.add_argument("--yes", action="store_true", help="用户确认后：备份配置并生成安装脚本")

@@ -597,7 +597,7 @@ def main() -> None:
         child = subparsers.add_parser(command)
         child.add_argument("--project-dir", default=".")
         child.add_argument("--entry-file", help="包含 func main() 的文件（多个 main 入口时必填）")
-        child.add_argument("--auth", choices=("secret", "api-key"), default="secret")
+        child.add_argument("--auth", choices=("secret", "api-key"), default="api-key")
         child.add_argument("--api-key", help="Prompt-provided CLS API Key; never printed")
         child.add_argument("--api-key-stdin", action="store_true", help="Read the CLS API Key from stdin and store it in the Skill credential file")
         child.add_argument("--disable-content-capture", action="store_true",

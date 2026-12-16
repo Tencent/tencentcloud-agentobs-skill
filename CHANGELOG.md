@@ -2,6 +2,13 @@
 
 本文件记录 `tencentcloud-agentobs-skill` 的版本变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [1.0.42]
+
+### Fixed
+
+- OpenAI Agents SDK 的 `service.name` 不跟随 `--service-name`：托管初始化新增 `CLS_AGENT_TYPE`，让服务名与 LangChain / AgentScope 一致写入 Trace。
+- 各接入脚本 `--auth` 默认值统一为 `api-key`，与“默认推荐 API Key”对齐（此前多数脚本默认 `secret`，TKE 已是 `api-key`）。
+
 ## [1.0.41]
 
 ### Added

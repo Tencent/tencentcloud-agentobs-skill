@@ -408,7 +408,7 @@ def main() -> None:
     def common(p: argparse.ArgumentParser) -> None:
         p.add_argument("--project-dir", default=".")
         p.add_argument("--python")
-        p.add_argument("--auth", choices=AUTH_MODES, default="secret")
+        p.add_argument("--auth", choices=AUTH_MODES, default="api-key")
         p.add_argument("--api-key", help="Prompt-provided CLS API Key; never printed")
         p.add_argument("--api-key-stdin", action="store_true", help="Read the CLS API Key from stdin and store it in the Skill credential file")
 
