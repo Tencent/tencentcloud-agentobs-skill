@@ -2,6 +2,19 @@
 
 本文件记录 `tencentcloud-agentobs-skill` 的版本变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [1.0.41]
+
+### Added
+
+- TKE / Kubernetes 容器中的 AI Agent 接入（`scripts/tke_onesuite_integration.py`、`references/tke-onesuite.md`）：`plan` 校验参数与 OneSuite 版本，`render --yes` 生成 `install-onesuite.sh`、`entrypoint.sh`、`Dockerfile.agentobs`、Deployment/Service YAML 和 `create-secret.sh`，支持运行期接入与镜像接入，鉴权支持 API Key（默认）、SecretId/SecretKey 和 UIN；`inspect` 只读检查已有 Deployment，`verify` 在 Pod 内运行 `onesuite-pilot doctor/status`。Skill 不向集群写入资源。
+- `intake.py` 识别 TKE、Kubernetes、K8s、集群、Pod 等请求，输出 `deployment: "tke"`，并新增 `--deployment` 参数。
+
+### Notes
+
+- 镜像接入在构建阶段使用占位凭证安装，必须加 `--skip-cls-check`，否则占位 Endpoint 无法通过安装器凭证探测而中止安装。
+- 官方安装器没有按版本归档：生成文件时下载并固定 SHA-256，随镜像分发；安装包按版本 URL 下载并校验 SHA-256。
+- 与官方文档 138187 的差异：不在 HOME 挂载 emptyDir（否则镜像接入安装的文件被遮住）、不生成 Service、不使用 preStop（由 entrypoint 先停 Agent 再刷出采集缓冲区）、构建时检查 bash/npm/Node.js ≥ 18 并按发行版自动补装 curl、创建 uid 1000 用户；opencode 健康检查用 TCP 探针（其 HTTP 接口强制 Basic Auth，K8s `httpGet` 无法携带鉴权）。
+
 ## [1.0.40]
 
 ### Fixed

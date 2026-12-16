@@ -12,6 +12,7 @@ Skill 由 `SKILL.md`、参考文档（`references/`）和 Python / Shell 辅助�
 | Python 探针 | 不改代码：`agentobs-instrument` 启动，覆盖 OpenAI / Anthropic / LiteLLM / Google ADK / Claude Agent SDK / MCP 及主流 Agent 框架 |
 | Pi SDK / 扩展 | `tencentcloud-agentobs-sdk-pi`，支持 `pi install` 原生扩展安装与 `createAgentObsExtension` SDK 内嵌，直传 CLS 或 OTLP/HTTP |
 | 本机 AI Agent | CodeBuddy、WorkBuddy、Claude Code、Codex、Cursor、OpenCode、Qoder、Qwen Code 等，通过 OneSuite-Pilot 采集；未指定时自动探测本机 Agent 供选择 |
+| TKE / Kubernetes 中的 AI Agent | 容器中的 OpenCode 等 Agent 通过 OneSuite-Pilot 采集，支持运行期接入与镜像接入；Skill 生成镜像、Deployment 和 Secret 文件，凭证经 Secret 注入 |
 | DeepSeek Harness | 原生 DSH 插件直传 |
 
 ## 能做什么

@@ -1,6 +1,6 @@
 # OneSuite-Pilot 接入本机 AI Agent
 
-仅在接入本机 OneSuite 支持的 AI Agent 时读取。DeepSeek Harness 走 `references/deepseek-harness.md` 的原生 DSH 插件流程，不经过 OneSuite。
+仅在接入本机 OneSuite 支持的 AI Agent 时读取。DeepSeek Harness 走 `references/deepseek-harness.md` 的原生 DSH 插件流程，不经过 OneSuite。Agent 运行在 TKE / Kubernetes 容器中时读取 `references/tke-onesuite.md`，不运行本文件的本机安装流程。
 
 ## 作用
 

@@ -186,7 +186,7 @@ def https_get(url: str, max_bytes: int, timeout: float = 30.0) -> bytes:
     parsed = urllib.parse.urlparse(url)
     if parsed.scheme != "https" or parsed.hostname != INSTALLER_HOST or parsed.port not in (None, 443):
         raise RuntimeError(f"Refusing non-approved URL: {url}")
-    request = urllib.request.Request(url, headers={"User-Agent": "tencentcloud-agentobs-skill/1.0.40"})
+    request = urllib.request.Request(url, headers={"User-Agent": "tencentcloud-agentobs-skill/1.0.41"})
     opener = urllib.request.build_opener(RejectRedirects())
     try:
         with opener.open(request, timeout=timeout) as response:

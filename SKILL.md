@@ -1,6 +1,6 @@
 ---
 name: tencentcloud-agentobs-skill
-description: 腾讯云 Agent 可观测 Skill 支持 Langfuse SDK、OpenAI Agents SDK、AgentScope SDK（Python、Java）、Spring AI Java SDK、LangChain / LangGraph SDK、Eino Go SDK、Python 探针（无侵入）、DeepSeek Harness，以及 CodeBuddy、WorkBuddy（含双端接入）、Claude Code、TClaude、Codex、TCodex、Cursor、Cursor CLI、Kiro CLI、OpenCode、MiMo Code、OpenClaw、Pi Coding Agent、Hermes Agent、Qoder、Qoder CN、Qoder for JetBrains、Qoder Work、Qoder Work CN、Qwen Code CLI 和本机 AI Agent 自动探测接入。用户可完成环境与凭证检查、资源准备、跨平台接入和真实 Trace 验证，并进一步分析错误、性能、Token、用户和会话质量。
+description: 腾讯云 Agent 可观测 Skill 支持 Langfuse SDK、OpenAI Agents SDK、AgentScope SDK（Python、Java）、Spring AI Java SDK、LangChain / LangGraph SDK、Eino Go SDK、Python 探针（无侵入）、DeepSeek Harness，以及 CodeBuddy、WorkBuddy（含双端接入）、Claude Code、TClaude、Codex、TCodex、Cursor、Cursor CLI、Kiro CLI、OpenCode、MiMo Code、OpenClaw、Pi Coding Agent、Hermes Agent、Qoder、Qoder CN、Qoder for JetBrains、Qoder Work、Qoder Work CN、Qwen Code CLI、本机 AI Agent 自动探测接入，以及 TKE / Kubernetes 容器中 AI Agent 的接入。用户可完成环境与凭证检查、资源准备、跨平台接入和真实 Trace 验证，并进一步分析错误、性能、Token、用户和会话质量。
 ---
 
 # 腾讯云 Agent 可观测 Skill
@@ -50,6 +50,8 @@ OpenAI Agents SDK、AgentScope Python SDK 和 LangChain / LangGraph SDK 属于 P
 Eino Go SDK 支持 macOS、Linux 的 Go 1.23+ 项目（`github.com/cloudwego/eino`）。Skill 通过 `NewHandler` + `callbacks.AppendGlobalHandlers` 全局注册 CLS Handler，生成 `agentobs_setup.go` 托管文件并在入口插入 `defer agentobsShutdown()`；`go build` 失败时自动回滚。凭证从环境变量 `CLS_API_KEY`、`TENCENTCLOUD_SECRET_ID/KEY` 或 Skill 凭证文件读取，不写入源码或 `go.mod`。
 
 Python 探针（无侵入）支持 Linux、macOS 的 Python 3.10–3.14 项目，不修改代码：Skill 把固定版本的 `tencentcloud-agentobs-python-agent` 装入项目 Python（PyPI 或校验 SHA-256 后的离线安装包），再用 `agentobs-instrument` 启动原命令。默认采集对话内容，确认接入前必须展示采集范围。
+
+TKE / Kubernetes 容器中的 AI Agent（如 OpenCode 服务端）通过 OneSuite-Pilot 接入：Skill 只生成安装脚本、entrypoint、Dockerfile、Deployment YAML 和 Secret 创建脚本，构建镜像和 `kubectl apply` 由用户执行；镜像与文件中只有占位凭证，真实 API Key 或 AK/SK 经 Kubernetes Secret 以环境变量注入。
 
 Pi Coding Agent SDK / Extension（`pi-sdk`）支持 Node.js ≥ 22.19.0、Pi（`@earendil-works/pi-coding-agent`）≥ 1.3.0：支持通过 `pi install npm:tencentcloud-agentobs-sdk-pi` 安装为 Pi 扩展，或在自建 Pi 应用中通过 `createAgentObsExtension` 内嵌，直接上报 5 层 Span（`entry → agent → step → chat/tool`）到 CLS 或 OTLP/HTTP。默认采集对话与工具内容，确认接入前必须展示采集范围；请勿与 OneSuite-Pilot 同时启用以免重复上报。
 
@@ -106,6 +108,8 @@ Region 优先级：用户明确指定 → 已安装 OneSuite Endpoint → 项目
 
 用户明确说 Pi SDK、Pi 扩展、`tencentcloud-agentobs-sdk-pi` 或项目依赖 `@earendil-works/pi-coding-agent` 时，路由为 `pi-sdk`，运行 `scripts/pi_sdk_integration.py` 的 `inspect` 和 `plan`，详细规则读取 `references/pi-sdk.md`。
 
+intake 返回 `deployment: "tke"`（用户提到 TKE、Kubernetes、K8s、集群、Pod 或容器中运行的 Agent）时，不运行本机 `inspect_existing_agent_integration.py` 和 `install_onesuite_pilot.py`，改为运行 `scripts/tke_onesuite_integration.py` 的 `plan`，详细规则读取 `references/tke-onesuite.md`。未指明容器中的 Agent 时只问是哪个 Agent，不按本机宿主环境推断。
+
 ## 面向用户的进度
 
 内部 JSON 不直接贴给用户。运行 `scripts/render_progress.py`，或按以下结构表达：
@@ -145,6 +149,7 @@ Region 优先级：用户明确指定 → 已安装 OneSuite Endpoint → 项目
 - **Python 探针（无侵入）**：读取 `references/python-agent.md`，先运行 `inspect` 和 `plan`（列出依赖升降级），再将资源、探针安装、启动方式（`agentobs-instrument <原命令>`）、鉴权方式（`--auth secret` 用 AK/SK，`--auth api-key` 用已保存到 Skill 凭证文件的 prompt API Key 或 `CLS_API_KEY`）、接入网络（公网/内网）和内容采集范围合并展示。用户回复"确认接入"后依次执行资源计划与 `apply --yes`，中间不重复确认。不修改项目代码，不执行离线包内的 `install.sh`；凭证只在 `local-verify/run` 时于内存中映射为 `CLS_SECRET_ID/CLS_SECRET_KEY` 或 `CLS_API_KEY`。
 - **Pi Coding Agent SDK / Extension（`pi-sdk`）**：读取 `references/pi-sdk.md`，先运行 `inspect` 和 `plan`，合并展示资源、扩展/依赖安装命令、冲突扩展提示和内容采集范围（默认开启）。用户回复"确认接入"后依次执行资源计划与 `apply --yes`，安装子进程不继承云凭证；API Key 或 AK/SK 只在 `run` 时于内存中映射为 `CLS_API_KEY` 或 `CLS_SECRET_ID/CLS_SECRET_KEY`。
 - **OneSuite Agent**：读取 `references/onesuite-pilot.md`，只在新接入、确认迁移或确认修复后运行 `scripts/install_onesuite_pilot.py`；用户点名某个 Agent 时只选择该 Agent，未点名时才让 OneSuite 自动探测，并先展示安装、Hook/插件、服务和权限影响。Windows 只生成官方 PowerShell 命令，并先检查 PowerShell 是否可执行。
+- **TKE / Kubernetes 容器中的 Agent**：读取 `references/tke-onesuite.md`，先准备资源，再运行 `plan` 并展示 OneSuite 版本、接入方式（运行期/镜像）、鉴权、生成文件和 `risks`。用户回复"确认接入"后运行 `render --yes` 生成文件；用户构建镜像、创建 Secret 并 `kubectl apply` 后，运行 `verify` 在 Pod 内自检，再请用户发起测试对话并回查 Trace。Skill 不向集群写入资源。
 - **DeepSeek Harness**：读取 `references/deepseek-harness.md`，先运行 `scripts/detect-dsh.sh`；若用户使用 DSH Desktop，先要求打开桌面应用并启动 Harness，再仅对检测到的 `desktop` profile 生成计划。内容采集默认开启，但安装计划必须展示采集范围并允许用户关闭。插件安装、重启和真实测试分别确认；桌面版只能由用户退出并重新打开应用，Skill 不会终止或拉起 Electron 进程。
 
 ### 4. 真实 Trace 验证

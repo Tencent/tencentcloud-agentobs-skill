@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from integration_catalog import (
     ALL_INTEGRATIONS,
     INTEGRATION_ALIASES,
+    ONESUITE_AGENT_INTEGRATIONS,
     display_name,
 )
 
@@ -29,6 +30,16 @@ SKILL_PACKAGE_MARKERS = (SKILLHUB_SLUG,) + LEGACY_SKILLHUB_SLUGS
 REGION_GUIDE_URL = "https://cloud.tencent.com/document/product/436/6224"
 REGION_FALLBACK_GUIDE_URL = "https://cloud.tencent.com/document/product/213/6091"
 TASK_MODES = {"integrate", "ensure", "verify", "analyze", "discover"}
+DEPLOYMENTS = {"local", "tke"}
+TKE_ALIASES = {"tke", "k8s", "kubernetes", "容器", "容器服务", "tke 容器", "tke容器"}
+TKE_TEXT_RE = re.compile(
+    r"(?<![a-z0-9_-])(?:tke|k8s|kubernetes|pods?|kubectl)(?![a-z0-9_-])|容器服务|容器中|容器里",
+    re.IGNORECASE,
+)
+# OneSuite Agents that can run headless in a container (excludes local auto-detect).
+TKE_AGENT_INTEGRATIONS = tuple(
+    name for name in ONESUITE_AGENT_INTEGRATIONS if name not in {"agent", "codebuddy-workbuddy"}
+)
 REQUEST_FIELD_LABELS = (
     "Agent类型",
     "agent type",
@@ -573,6 +584,7 @@ def intake(
     skill_url: str | None = None,
     request_text: str | None = None,
     explicit_task_mode: str | None = None,
+    explicit_deployment: str | None = None,
     home: Path | None = None,
 ) -> dict[str, Any]:
     cwd = Path(current_dir).expanduser().resolve()
@@ -609,6 +621,13 @@ def intake(
     candidates: list[str] = []
     evidence: list[str] = []
     selected_integration = explicit_integration or hints["integration"]
+    if explicit_integration and explicit_integration.strip().lower() in TKE_ALIASES:
+        explicit_deployment, selected_integration = "tke", hints["integration"]
+    deployment = (explicit_deployment or "").strip().lower() or (
+        "tke" if request_text and TKE_TEXT_RE.search(request_text) else "local"
+    )
+    if deployment not in DEPLOYMENTS or task_mode["value"] == "analyze":
+        deployment = "local"
     if selected_integration:
         normalized = INTEGRATION_ALIASES.get(selected_integration.strip().lower())
         if normalized not in INTEGRATIONS:
@@ -630,18 +649,34 @@ def intake(
         project = infer_project_integration(target)
         candidates.extend(project["candidates"])
         evidence.extend(project["evidence"])
-        if not candidates:
+        if not candidates and deployment == "tke":
+            evidence.append("用户要求在 TKE / Kubernetes 容器中接入，不按本机宿主环境推断 Agent")
+        elif not candidates:
             host = infer_host_integration(env)
             candidates.append(host["candidate"])
             evidence.append(host["evidence"])
 
     candidates = list(dict.fromkeys(candidates))
+    if deployment == "tke":
+        # Local auto-detect targets cannot describe a container; ask for the concrete Agent instead.
+        candidates = [item for item in candidates if item not in {"agent", "codebuddy-workbuddy"}]
+        if candidates and not any(item in TKE_AGENT_INTEGRATIONS for item in candidates):
+            # SDK and probe integrations run unchanged inside containers; only Agent tools use the TKE route.
+            deployment = "local"
+        else:
+            candidates = [item for item in candidates if item in TKE_AGENT_INTEGRATIONS]
     integration = candidates[0] if len(candidates) == 1 else None
-    inferred_home = home or (Path(str(env["HOME"])).expanduser() if env.get("HOME") else None)
-    region = infer_region(target, explicit_region or hints["region"], env, inferred_home)
+    if deployment == "tke":
+        # Host OneSuite config and process endpoints describe this machine, not the cluster.
+        region = infer_region(None, explicit_region or hints["region"], {}, None)
+    else:
+        inferred_home = home or (Path(str(env["HOME"])).expanduser() if env.get("HOME") else None)
+        region = infer_region(target, explicit_region or hints["region"], env, inferred_home)
 
     question = None
-    if len(candidates) > 1:
+    if deployment == "tke" and not candidates:
+        question = "容器中运行的是哪个 AI Agent？（例如 OpenCode、Claude Code、Codex）"
+    elif len(candidates) > 1:
         question = integration_question(candidates)
     elif region["status"] != "resolved":
         question = region["question"]
@@ -666,6 +701,7 @@ def intake(
         "integration": integration,
         "integration_candidates": candidates,
         "integration_evidence": evidence,
+        "deployment": deployment,
         "resource_hints": {
             "application_name": hints["application_name"],
             "logset_name": hints["logset_name"],
@@ -685,8 +721,12 @@ def intake(
         "skill_next_action": (
             "直接进入只读数据查询，不运行接入或安装流程"
             if status == "ready_for_analysis"
+            else "运行 tke_onesuite_integration.py inspect 和 verify 检查集群中的接入，不检查本机配置"
+            if status == "ready_for_existing_diagnosis" and deployment == "tke"
             else "先检查现有配置、Hook、服务和 Trace，再决定是否需要新接入"
             if status == "ready_for_existing_diagnosis"
+            else "读取 references/tke-onesuite.md，运行 tke_onesuite_integration.py plan"
+            if status == "ready_for_preflight" and deployment == "tke"
             else "继续凭证、SDK 和 Endpoint 预检"
             if status == "ready_for_preflight"
             else "收到当前答案后继续只读识别"
@@ -705,6 +745,7 @@ def main() -> None:
     parser.add_argument("--region")
     parser.add_argument("--request", help="Original user request used only for task routing")
     parser.add_argument("--task-mode", choices=sorted(TASK_MODES))
+    parser.add_argument("--deployment", choices=sorted(DEPLOYMENTS), help="tke: Agent runs in a TKE/Kubernetes container")
     args = parser.parse_args()
     result = intake(
         supplied_path=args.path,
@@ -715,6 +756,7 @@ def main() -> None:
         skill_url=args.skill_url,
         request_text=args.request,
         explicit_task_mode=args.task_mode,
+        explicit_deployment=args.deployment,
     )
     print(json.dumps(result, ensure_ascii=False, indent=2))
     if result["status"] == "needs_input":
