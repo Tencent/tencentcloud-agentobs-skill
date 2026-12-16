@@ -63,8 +63,9 @@ python <Skill目录>/scripts/ensure_agent_application.py \
 1. 按精确匹配规则查询目标资源。
 2. 复用唯一匹配资源，或创建缺失资源。
 3. 获取并校验 Agent 应用、日志集和 Trace Topic 的绑定关系。
+4. 为该应用复用或创建 CLS API Key，并存入 Skill 专属凭证文件（只返回脱敏指纹，不打印明文）。
 
-预期结果：返回可供本机接入使用的 `CLS_AGENT_APPLICATION_ID`、`CLS_LOGSET_ID` 和 `CLS_TOPIC_ID`。资源准备完成后，我会继续展示对应的本机接入计划。
+预期结果：返回可供本机接入使用的 `CLS_AGENT_APPLICATION_ID`、`CLS_LOGSET_ID` 和 `CLS_TOPIC_ID`，并确保该应用已有可复用的 CLS API Key。资源准备完成后，我会继续展示对应的本机接入计划。
 
 ## 精确匹配规则
 
@@ -86,9 +87,20 @@ CLS_AGENT_APPLICATION_ID
 CLS_LOGSET_ID
 CLS_TOPIC_ID
 SERVICE_NAME（仅 Langfuse，值与最终应用名称一致）
+CLS_API_KEY（存入 <Skill目录>/.credentials/credentials.env，输出只给脱敏指纹）
 ```
 
 这些值只合并到当前任务的业务调用和 SearchLog 子进程环境；不会传给 OneSuite 安装脚本或 pip/npm 等包管理器，不写入 `.env`、Shell 配置或项目文件。
+
+## CLS API Key 自动创建与复用
+
+应用创建或复用成功后，脚本用 AK/SK 调用以下接口为该应用准备一个可用的 API Key，并把明文写入 Skill 专属凭证文件（0600、git 忽略；只输出脱敏指纹，不打印明文）：
+
+1. `DescribeApiKeys`：按 `ApplicationId` 分页列出该应用的 Key（返回 `ApiKeys`，其中 `ApiKey` 为掩码）。
+2. 有启用中的 Key 时：优先复用名为 `agentobs-skill` 的 Key，否则复用第一个启用中的 Key，再用 `DescribeApiKey`（`ApplicationId` + `ApiKeyId`）取回明文。
+3. 没有启用中的 Key 时：调用 `CreateApiKey`（`ApplicationId` + `ApiKeyName=agentobs-skill`）新建，并记录到 `cloud_writes`。
+
+重复接入时默认复用已有 Key，不重复新建；只有在没有可用 Key 时才新建。这三个接口当前不在旧版生成式 SDK 中，脚本通过 Common Client 直接发起，与 Agent 应用/日志集接口共用同一套 AK/SK 鉴权。
 
 ## SDK 兼容策略
 

@@ -135,7 +135,7 @@ intake 返回 `deployment: "tke"`（用户提到 TKE、Kubernetes、K8s、集群
 
 ### 2. CLS 资源
 
-只有 `new_integration` 或确认迁移后，才运行 `scripts/ensure_agent_application.py`。第一次不加 `--yes`；用户确认资源计划后才查询、复用或创建。应用、Logset 和 Topic 必须精确匹配；同名歧义或地域数量上限时停止，不自动删除或复用无关资源。读取 `references/application-provisioning.md`。
+只有 `new_integration` 或确认迁移后，才运行 `scripts/ensure_agent_application.py`。第一次不加 `--yes`；用户确认资源计划后才查询、复用或创建。应用、Logset 和 Topic 必须精确匹配；同名歧义或地域数量上限时停止，不自动删除或复用无关资源。应用确认后，脚本用 AK/SK 为该应用复用或创建 CLS API Key（`DescribeApiKeys`→有则 `DescribeApiKey` 取明文复用，无则 `CreateApiKey`）并存入 Skill 专属凭证文件，只输出脱敏指纹。读取 `references/application-provisioning.md`。
 
 ### 3. 本机接入
 

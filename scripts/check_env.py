@@ -250,7 +250,11 @@ def main() -> None:
             print(f"CLS_CREDENTIAL_GUIDE_URL: {API_KEY_GUIDE_URL}")
             print(
                 "CLS_CREDENTIAL_GUIDE: "
-                f"[打开 Agent 可观测控制台，在应用「系统设置 → API Key」中创建或复制 Key]({API_KEY_GUIDE_URL})"
+                f"[打开 Agent 可观测控制台，在已有应用「系统设置 → API Key」中创建或复制 Key]({API_KEY_GUIDE_URL})"
+            )
+            print(
+                "CLS_CREDENTIAL_NOTE: API Key 只用于数据上报；若还没有 Agent 应用/Trace Topic，"
+                "需先用 SecretId/SecretKey 建资源，或从控制台 AI 接入 prompt 获取日志主题 ID 跳过建资源。"
             )
         else:
             print(f"CLS_CREDENTIAL_GUIDE_URL: {CREDENTIAL_GUIDE_URL}")

@@ -2,6 +2,20 @@
 
 仅在接入或回查需要凭证、且当前进程尚未读取到完整凭证时使用。
 
+## API Key 与 SecretId/SecretKey 的边界（首次接入先看）
+
+一句话：**API Key 只能用于“数据上报”；建 Agent 应用、日志主题，以及 STS 校验、Trace 回读，都必须用 SecretId/SecretKey**。所以“只用 API Key 全自动接入”不成立，除非控制台已经建好应用并给出 AI 接入 prompt。
+
+两条首次接入路径，二选一：
+
+1. **开发者全自动（推荐）**：先配 `TENCENTCLOUD_SECRET_ID/KEY`（CAM）→ Skill 用 AK/SK 自动建应用和 Trace Topic → 再自动调用 `CreateApiKey` 给该应用生成 CLS API Key，并把 Key 存入 Skill 专属凭证文件（0600，不打印明文）→ 之后上报改用 API Key（更推荐，权限更窄）。重复接入时用 `DescribeApiKeys` 列出现有 Key、`DescribeApiKey` 取回明文复用，没有才新建。这条路径顺带解决“API Key 从哪来”。
+2. **控制台手动（可零 AK/SK）**：在 Agent 可观测控制台手动创建应用 → 生成 API Key → 点“AI 接入”复制 prompt（自带日志主题 ID、API Key、鉴权方式）→ 把 prompt 交给 Skill。此路径跳过 AK/SK，但不能全自动。
+
+CLS API Key 的创建方式（二选一）：
+
+- 云 API（Skill 自动执行）：`DescribeApiKeys` 列出现有 Key 的 `ApiKeyId`，有则 `DescribeApiKey` 取明文复用，没有则 `CreateApiKey`（入参 `ApplicationId`、可选 `ApiKeyName`，返回明文 `ApiKey`）。三者都需要 AK/SK 鉴权、且已有 ApplicationId。
+- 控制台：Agent 可观测控制台（`https://console.cloud.tencent.com/cls/agent/observe`）→ 应用详情 → 快速接入或系统设置 → 新建 API Key。
+
 ## 给用户的处理原则
 
 - 不要求用户在聊天中发送 `SecretId`、`SecretKey`、`TENCENTCLOUD_TOKEN`。唯一例外是控制台生成的 AI 接入 prompt 自带 `CLS_API_KEY`：所有接入方式均可用。用户确认接入后，Skill 用 `--api-key-stdin` 把它保存到 Skill 专属凭证文件（0600，git 忽略，不写入项目、Shell 启动文件或日志），长期运行的应用从该文件读取；输出只显示脱敏指纹。
@@ -47,7 +61,7 @@
    TENCENTCLOUD_SECRET_KEY=<你的 SecretKey>
    ```
 
-   使用 CLS API Key 鉴权时，可以只填一行 `CLS_API_KEY`（与 `TENCENTCLOUD_SECRET_ID/KEY` 二选一；API Key 仅在地域已支持时可用）：
+   使用 CLS API Key 鉴权时，可以在凭证文件中只填一行 `CLS_API_KEY`；但这只用于“上报”。若还没有 Agent 应用 / Trace Topic（需要建资源），必须同时配置 `TENCENTCLOUD_SECRET_ID/KEY`，或改走控制台“AI 接入”prompt（自带日志主题 ID）跳过建资源：
 
    ```dotenv
    CLS_API_KEY=<你的 CLS API Key>

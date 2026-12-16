@@ -47,7 +47,7 @@ python <Skill目录>/scripts/framework_sdk_integration.py preplan \
 python -m pip install "tencentcloud-agentobs-sdk-openai-agent==0.0.3"
 ```
 
-脚本在 Agent 创建和 `Runner` 调用之前加载托管初始化模块；已有直接 `setup()` 时不得重复插入，应先给出人工合并方案。`replace_existing_processors` 保持默认 `False`，不替换现有 processor。
+脚本在 Agent 创建和 `Runner` 调用之前加载托管初始化模块；已有直接 `setup()` 时不得重复插入，应先给出人工合并方案。托管初始化以 `replace_existing_processors=True` 调用 `setup()`，替换掉 OpenAI Agents 默认的 OpenAI 后端 processor，避免重复上报到 OpenAI 平台（否则进程内有 OpenAI 兼容 API Key 时会触发 401 噪音）。
 
 ## 凭证和内容采集
 

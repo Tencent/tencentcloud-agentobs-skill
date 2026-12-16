@@ -2,6 +2,17 @@
 
 本文件记录 `tencentcloud-agentobs-skill` 的版本变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [1.0.43]
+
+### Added
+
+- `ensure_agent_application.py` 建/复用应用后自动准备 CLS API Key：先用 `DescribeApiKeys` 列出该应用的 Key，有启用 Key 则用 `DescribeApiKey` 取回明文复用（优先名为 `agentobs-skill` 的 Key），没有才 `CreateApiKey` 新建，并把明文写入 Skill 专属凭证文件（0600、git 忽略），输出只给脱敏指纹。
+- 资源计划与确认话术同步说明 API Key 的复用/创建，结果新增 `api_key_fingerprint` 和 `api_key_created` 字段。
+
+### Fixed
+
+- OpenAI Agents SDK 未替换进程内默认 OpenAI backend processor，使用 OpenAI 兼容 Key 时触发 401：托管初始化改为 `setup(CLSConfig(replace_existing_processors=True))`，只保留 `CLSTracingProcessor`。
+
 ## [1.0.42]
 
 ### Fixed

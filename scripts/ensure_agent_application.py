@@ -14,7 +14,12 @@ from types import SimpleNamespace
 from typing import Any, Dict, Iterable, List, Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from credential_compat import CredentialConfigurationError, resolve_credential_pair
+from credential_compat import (
+    CredentialConfigurationError,
+    api_key_fingerprint,
+    resolve_credential_pair,
+    store_api_key,
+)
 from progress import attach
 from integration_catalog import ALL_INTEGRATIONS, default_application_name as catalog_application_name
 
@@ -29,6 +34,7 @@ TOPIC_ID_PATTERN = re.compile(
 AUDIT_CLOUD_WRITES: List[str] = []
 AUDIT_CREATED_RESOURCES: Dict[str, str] = {}
 DEFAULT_LOGSET_NAME = "cls-agent-observability"
+API_KEY_NAME = "agentobs-skill"
 INTEGRATIONS = ALL_INTEGRATIONS
 
 
@@ -176,6 +182,9 @@ COMMON_ACTION_FIELDS = {
     "DescribeAgentApplications": {"Filters", "Offset", "Limit"},
     "CreateLogset": {"LogsetName"},
     "DescribeLogsets": {"Filters", "Offset", "Limit"},
+    "CreateApiKey": {"ApplicationId", "ApiKeyName"},
+    "DescribeApiKeys": {"ApplicationId", "Offset", "Limit"},
+    "DescribeApiKey": {"ApplicationId", "ApiKeyId"},
 }
 
 
@@ -223,6 +232,15 @@ class CommonClsClient:
     def DescribeLogsets(self, request: Any) -> Any:
         return self._call("DescribeLogsets", request)
 
+    def CreateApiKey(self, request: Any) -> Any:
+        return self._call("CreateApiKey", request)
+
+    def DescribeApiKeys(self, request: Any) -> Any:
+        return self._call("DescribeApiKeys", request)
+
+    def DescribeApiKey(self, request: Any) -> Any:
+        return self._call("DescribeApiKey", request)
+
 
 def generated_client_available(cls_client: Any, models: Any) -> bool:
     required_models = (
@@ -243,14 +261,12 @@ def generated_client_available(cls_client: Any, models: Any) -> bool:
     )
 
 
-def build_client(
-    region: str,
+def resolve_client_credential(
     temporary_credential: bool = False,
     integration: str | None = None,
 ):
     try:
         from tencentcloud.common import credential
-        from tencentcloud.common.common_client import CommonClient
         from tencentcloud.common.profile.client_profile import ClientProfile
         from tencentcloud.common.profile.http_profile import HttpProfile
     except ImportError as exc:
@@ -265,7 +281,17 @@ def build_client(
     http_profile.endpoint = "cls.tencentcloudapi.com"
     client_profile = ClientProfile()
     client_profile.httpProfile = http_profile
+    return cred, client_profile
 
+
+def build_client(
+    region: str,
+    temporary_credential: bool = False,
+    integration: str | None = None,
+):
+    cred, client_profile = resolve_client_credential(
+        temporary_credential, integration
+    )
     try:
         from tencentcloud.cls.v20201016 import cls_client, models
     except ImportError:
@@ -276,8 +302,26 @@ def build_client(
         client.client_mode = "generated_client"
         return client
 
+    from tencentcloud.common.common_client import CommonClient
+
     common = CommonClient("cls", "2020-10-16", cred, region, profile=client_profile)
     return CommonClsClient(common)
+
+
+def build_api_key_client(
+    region: str,
+    temporary_credential: bool = False,
+    integration: str | None = None,
+) -> CommonClsClient:
+    """Build a CommonClient for API Key actions not present in generated SDKs."""
+    cred, client_profile = resolve_client_credential(
+        temporary_credential, integration
+    )
+    from tencentcloud.common.common_client import CommonClient
+
+    return CommonClsClient(
+        CommonClient("cls", "2020-10-16", cred, region, profile=client_profile)
+    )
 
 
 def new_request(class_name: str) -> Any:
@@ -466,6 +510,70 @@ def create_application(
     return client.CreateAgentApplication(request)
 
 
+def list_api_keys(client: Any, application_id: str) -> List[Any]:
+    request = new_request("DescribeApiKeysRequest")
+    request.ApplicationId = application_id
+    request.Offset = 0
+    request.Limit = 100
+    api_keys: List[Any] = []
+    while True:
+        response = client.DescribeApiKeys(request)
+        batch = list(response.ApiKeys or [])
+        api_keys.extend(batch)
+        total = getattr(response, "TotalCount", None)
+        if paging_complete(len(api_keys), len(batch), total, request.Limit):
+            break
+        request.Offset += len(batch)
+    return api_keys
+
+
+def select_api_key(api_keys: List[Any]) -> Optional[Any]:
+    enabled = [key for key in api_keys if getattr(key, "Status", None) == 1]
+    if not enabled:
+        return None
+    named = [key for key in enabled if getattr(key, "ApiKeyName", None) == API_KEY_NAME]
+    return named[0] if named else enabled[0]
+
+
+def api_key_plaintext(client: Any, application_id: str, api_key_id: str) -> str:
+    request = new_request("DescribeApiKeyRequest")
+    request.ApplicationId = application_id
+    request.ApiKeyId = api_key_id
+    response = client.DescribeApiKey(request)
+    value = getattr(response, "ApiKey", None)
+    if not value:
+        raise RuntimeError("DescribeApiKey returned no plaintext ApiKey")
+    return value
+
+
+def ensure_api_key(
+    client: Any,
+    application_id: str,
+    cloud_writes: List[str],
+) -> tuple[str, bool]:
+    """Reuse an existing enabled API Key or create one, returning (key, created)."""
+    selected = select_api_key(list_api_keys(client, application_id))
+    if selected is not None:
+        api_key_id = getattr(selected, "ApiKeyId", None)
+        if not api_key_id:
+            raise RuntimeError("Matched API Key has no ApiKeyId")
+        return api_key_plaintext(client, application_id, api_key_id), False
+    request = new_request("CreateApiKeyRequest")
+    request.ApplicationId = application_id
+    request.ApiKeyName = API_KEY_NAME
+    response = client.CreateApiKey(request)
+    value = getattr(response, "ApiKey", None)
+    if not value:
+        raise RuntimeError("CreateApiKey returned no plaintext ApiKey")
+    cloud_writes.append(f"CreateApiKey:{application_id}|{API_KEY_NAME}")
+    return value, True
+
+
+def persist_api_key(api_key: str) -> str:
+    store_api_key(api_key)
+    return api_key_fingerprint(api_key)
+
+
 def result_payload(
     status: str,
     *,
@@ -480,6 +588,8 @@ def result_payload(
     cloud_writes: Optional[List[str]] = None,
     requested_logset_id: Optional[str] = None,
     logset_name_verified: Optional[bool] = None,
+    api_key_fingerprint: Optional[str] = None,
+    api_key_created: Optional[bool] = None,
 ) -> Dict[str, Any]:
     environment: Dict[str, str] = {}
     if application_id:
@@ -521,15 +631,17 @@ def result_payload(
         "logset_id": logset_id,
         "requested_logset_id": requested_logset_id,
         "trace_topic_id": topic_id,
+        "api_key_fingerprint": api_key_fingerprint,
+        "api_key_created": api_key_created,
         "environment": environment,
         "planned_actions": planned_actions or [],
         "user_actions": [
-            "查看 Region、Endpoint、应用名称、AccessType、日志集和复用/创建动作",
+            "查看 Region、Endpoint、应用名称、AccessType、日志集和复用/创建动作，以及 API Key 的复用/创建计划",
             "确认是否执行 CLS 资源计划；回复：确认执行 CLS 资源计划",
         ] if status == "confirmation_required" else [],
         "skill_actions_after_confirmation": [
-            "精确查询、复用或创建日志集、Agent 应用和 Trace Topic",
-            "返回资源结果并继续对应的本机接入计划",
+            "精确查询、复用或创建日志集、Agent 应用、Trace Topic 和 CLS API Key",
+            "把 API Key 存到 Skill 专属凭证文件，返回资源结果并继续本机接入计划",
         ] if status == "confirmation_required" else [],
         "cloud_writes": cloud_writes or [],
         "local_writes": [],
@@ -647,6 +759,7 @@ def main() -> None:
             else f"Reuse or create exact LogsetName:{logset_name}"
         ),
         f"Create missing Agent application:{application_name}|{access_type}",
+        f"Reuse or create CLS API Key:{API_KEY_NAME}",
     ]
     if not args.yes:
         print(
@@ -667,6 +780,11 @@ def main() -> None:
         raise SystemExit(CONFIRMATION_REQUIRED)
 
     client = build_client(
+        region,
+        temporary_credential=args.temporary_credential,
+        integration=args.integration,
+    )
+    api_key_client = build_api_key_client(
         region,
         temporary_credential=args.temporary_credential,
         integration=args.integration,
@@ -726,6 +844,10 @@ def main() -> None:
             except RuntimeError as exc:
                 raise SystemExit(str(exc)) from exc
             logset_name_verified = True
+        api_key, api_key_created = ensure_api_key(
+            api_key_client, application.ApplicationId, AUDIT_CLOUD_WRITES
+        )
+        api_key_fp = persist_api_key(api_key)
         print(
             json.dumps(
                 result_payload(
@@ -740,6 +862,9 @@ def main() -> None:
                     logset_id=application_logset_id or "",
                     topic_id=topic_id,
                     planned_actions=plan,
+                    cloud_writes=AUDIT_CLOUD_WRITES,
+                    api_key_fingerprint=api_key_fp,
+                    api_key_created=api_key_created,
                 ),
                 ensure_ascii=False,
                 indent=2,
@@ -787,6 +912,10 @@ def main() -> None:
         )
         raise SystemExit(CLOUD_API_FAILED)
     AUDIT_CREATED_RESOURCES["CLS_TOPIC_ID"] = topic_id
+    api_key, api_key_created = ensure_api_key(
+        api_key_client, response.ApplicationId, cloud_writes
+    )
+    api_key_fp = persist_api_key(api_key)
 
     print(
         json.dumps(
@@ -802,6 +931,8 @@ def main() -> None:
                 topic_id=topic_id,
                 planned_actions=plan,
                 cloud_writes=cloud_writes,
+                api_key_fingerprint=api_key_fp,
+                api_key_created=api_key_created,
             ),
             ensure_ascii=False,
             indent=2,

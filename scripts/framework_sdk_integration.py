@@ -289,9 +289,10 @@ _agentobs_os.environ["CLS_SERVICE_NAME"] = {service_name!r}
 _agentobs_os.environ.setdefault(
     "OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT", {content_mode!r}
 )
+from tencentcloud_agentobs_sdk_openai_agent import CLSConfig as _AgentObsCLSConfig
 from tencentcloud_agentobs_sdk_openai_agent import setup as _setup_agentobs
 
-_setup_agentobs()
+_setup_agentobs(_AgentObsCLSConfig(replace_existing_processors=True))
 '''
     elif integration == "langchain":
         body = f'''_agentobs_os.environ["OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT"] = {content_mode!r}
