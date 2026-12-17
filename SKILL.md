@@ -68,7 +68,7 @@ Spring AI Java SDK 支持 macOS、Linux 和 Windows 上的 JDK 17+、Spring AI 1
 - 一次对话最多向用户提出一个当前阻塞问题；其他信息自动补全。
 - 每轮最多一个主链接和一个备用链接；需要帮助时读取 `references/help-links.md`。
 - 配置完成、服务运行、事件产生、Trace 到达和 Trace 可用是不同状态。
-- 只有 CLS SearchLog 找到本次真实 Trace，并通过结构、身份和 Topic 校验，才报告"接入完成"。
+- 只有 AgentObs Describe API 找到本次真实 Trace，并通过结构、身份和 Topic 校验，才报告"接入完成"。
 - 只调用 Skill 包内置脚本；不得在 Skill 目录外创建或执行 `_query_*`、`_verify_*` 等临时 API/验证脚本，也不得现场重写 CLS 查询逻辑。
 - Windows 若 Skill 目录或凭证不在当前 workspace，仍按绝对路径调用内置脚本；不得复制脚本到 Downloads 或其他临时目录。若宿主过滤非 workspace 文件，先提示用户打开 Skill 目录或允许脚本路径访问。
 
@@ -135,34 +135,38 @@ intake 返回 `deployment: "tke"`（用户提到 TKE、Kubernetes、K8s、集群
 
 ### 2. CLS 资源
 
-只有 `new_integration` 或确认迁移后，才运行 `scripts/ensure_agent_application.py`。第一次不加 `--yes`；用户确认资源计划后才查询、复用或创建。应用、Logset 和 Topic 必须精确匹配；同名歧义或地域数量上限时停止，不自动删除或复用无关资源。应用确认后，脚本用 AK/SK 为该应用复用或创建 CLS API Key（`DescribeApiKeys`→有则 `DescribeApiKey` 取明文复用，无则 `CreateApiKey`）并存入 Skill 专属凭证文件，只输出脱敏指纹。读取 `references/application-provisioning.md`。
+按 `references/application-provisioning.md` 执行（计划优先、用户确认后再执行、精确匹配、歧义即停、不自动删除）。应用确认后自动复用或创建 CLS API Key 并存入 Skill 凭证文件，只输出脱敏指纹。
 
 ### 3. 本机接入
 
-- **Langfuse/代码项目**：读取 `references/field-contract.md` 和对应语言模板，先运行 `scripts/langfuse_integration.py` 计划模式，确认后修改；不覆盖已有 instrumentation。
-- **OpenAI Agents SDK**：读取 `references/openai-agents-sdk.md`，先运行 `inspect`、`preplan` 和不带 `--yes` 的资源计划，再将资源、依赖和代码改动合并展示。用户回复"确认接入"后依次执行资源计划与 `apply --yes`，中间不重复确认。已有初始化时停止自动插入并给出合并方案；初始化必须早于 Agent 创建，且不覆盖现有 Trace Provider。API Key 或 AK/SK 从 Skill 凭证文件读取并仅在内存中映射为 `CLS_API_KEY` 或 `CLS_SECRET_ID/CLS_SECRET_KEY`。内容采集默认 `truncate`，仅在用户明确提出时改为 `full` 或 `off`。
-- **AgentScope Python SDK**：读取 `references/agentscope-sdk.md`，流程同 OpenAI Agents SDK；API Key 或 AK/SK 从 Skill 凭证文件读取并仅在内存中映射为 `CLS_API_KEY` 或 `CLS_SECRET_ID/CLS_SECRET_KEY`。
-- **AgentScope Java SDK**：读取 `references/agentscope-java-sdk.md`，先运行 Java 项目检查、`preplan` 和不带 `--yes` 的资源计划，再将资源、Maven/Gradle 依赖、辅助类和 middleware 挂载改动合并展示。用户回复"确认接入"后依次执行资源计划与 `apply --yes`，中间不重复确认。仅在 JDK 17+、唯一构建文件和唯一 `ReActAgent.builder()` 条件满足时自动修改；已有 `.middlewares(...)`、`ClsObservability` 或其他 Java 可观测初始化时停止自动插入并给出合并方案。API Key 或 AK/SK 由辅助类在运行时从 Skill 凭证文件读取，绝不写入 Java 源码或构建文件。
-- **Spring AI Java SDK**：读取 `references/springai-java-sdk.md`，先运行 Java 项目检查、`preplan` 和不带 `--yes` 的资源计划，再将资源、Maven/Gradle 依赖、Spring 配置类和内容采集范围合并展示。用户回复"确认接入"后依次执行资源计划与 `apply --yes`，中间不重复确认。仅在 JDK 17+、唯一构建文件和唯一 Spring Boot 启动类条件满足时自动修改；已有 `ClsObservability`、多个启动类或手工 `ObservationRegistry` 接入时停止自动插入并给出合并方案。配置类必须注册到 Spring AI 实际使用的同一个 `ObservationRegistry`。API Key 或 AK/SK 在运行时从 Skill 凭证文件读取，绝不写入 Java 源码或构建文件。
-- **LangChain / LangGraph SDK**：读取 `references/langchain-sdk.md`，先运行 `inspect`、`preplan` 和不带 `--yes` 的资源计划，再将资源、依赖和代码改动合并展示。用户回复"确认接入"后依次执行资源计划与 `apply --yes`，中间不重复确认。Skill 在首个 chain、graph 或 agent 创建前加载 `setup()`；已有 SDK 初始化或既有 TracerProvider 时停止自动插入并给出合并方案，绝不覆盖现有 Provider。API Key 或 AK/SK 从 Skill 凭证文件读取并仅在内存中映射为 `CLS_API_KEY` 或 `CLS_SECRET_ID/CLS_SECRET_KEY`。内容采集默认 `truncate`，仅在用户明确提出时改为 `full` 或 `off`。
-- **Eino Go SDK**：读取 `references/eino-go-sdk.md`，先运行 `inspect` 和 `preplan`，再展示资源、`go get` 依赖与代码改动（`agentobs_setup.go`、入口 `defer agentobsShutdown()`）。用户回复"确认接入"后依次执行资源计划与 `apply --yes`，中间不重复确认。已有全局 callback Handler 或可观测初始化时停止自动插入并给出合并方案。`go build` 失败时自动回滚本次改动。API Key 或 AK/SK 从环境变量 `CLS_API_KEY`、`TENCENTCLOUD_SECRET_ID/KEY` 或 Skill 凭证文件读取，不写入源码或 `go.mod`。
-- **Python 探针（无侵入）**：读取 `references/python-agent.md`，先运行 `inspect` 和 `plan`（列出依赖升降级），再将资源、探针安装、启动方式（`agentobs-instrument <原命令>`）、鉴权方式（`--auth secret` 用 AK/SK，`--auth api-key` 用已保存到 Skill 凭证文件的 prompt API Key 或 `CLS_API_KEY`）、接入网络（公网/内网）和内容采集范围合并展示。用户回复"确认接入"后依次执行资源计划与 `apply --yes`，中间不重复确认。不修改项目代码，不执行离线包内的 `install.sh`；凭证只在 `local-verify/run` 时于内存中映射为 `CLS_SECRET_ID/CLS_SECRET_KEY` 或 `CLS_API_KEY`。
-- **Pi Coding Agent SDK / Extension（`pi-sdk`）**：读取 `references/pi-sdk.md`，先运行 `inspect` 和 `plan`，合并展示资源、扩展/依赖安装命令、冲突扩展提示和内容采集范围（默认开启）。用户回复"确认接入"后依次执行资源计划与 `apply --yes`，安装子进程不继承云凭证；API Key 或 AK/SK 只在 `run` 时于内存中映射为 `CLS_API_KEY` 或 `CLS_SECRET_ID/CLS_SECRET_KEY`。
-- **OneSuite Agent**：读取 `references/onesuite-pilot.md`，只在新接入、确认迁移或确认修复后运行 `scripts/install_onesuite_pilot.py`；用户点名某个 Agent 时只选择该 Agent，未点名时才让 OneSuite 自动探测，并先展示安装、Hook/插件、服务和权限影响。Windows 只生成官方 PowerShell 命令，并先检查 PowerShell 是否可执行。
-- **TKE / Kubernetes 容器中的 Agent**：读取 `references/tke-onesuite.md`，先准备资源，再运行 `plan` 并展示 OneSuite 版本、接入方式（运行期/镜像）、鉴权、生成文件和 `risks`。用户回复"确认接入"后运行 `render --yes` 生成文件；用户构建镜像、创建 Secret 并 `kubectl apply` 后，运行 `verify` 在 Pod 内自检，再请用户发起测试对话并回查 Trace。Skill 不向集群写入资源。
-- **DeepSeek Harness**：读取 `references/deepseek-harness.md`，先运行 `scripts/detect-dsh.sh`；若用户使用 DSH Desktop，先要求打开桌面应用并启动 Harness，再仅对检测到的 `desktop` profile 生成计划。内容采集默认开启，但安装计划必须展示采集范围并允许用户关闭。插件安装、重启和真实测试分别确认；桌面版只能由用户退出并重新打开应用，Skill 不会终止或拉起 Electron 进程。
+按接入方式读取 `references/integration-paths.md` 与对应的 `references/<接入方式>.md`，按其执行细节与确认边界操作。
 
 ### 4. 真实 Trace 验证
 
-本地配置完成后只能报告："安装/配置已完成，真实 Trace 尚未验证。"
+本地配置完成后只能报告："安装/配置已完成，真实 Trace 尚未验证。"用户完成无敏感测试并回复"测试完成，请验证"后，按 `references/integration-paths.md` 的「Trace 结构校验」与对应接入文档执行回查。
 
-用户完成无敏感测试并回复"测试完成，请验证"后：Langfuse 运行 `scripts/verify_langfuse_trace.py`，Agent、DSH、框架 SDK（含 Eino Go）和 Python 探针运行 `scripts/verify_agent_traces.py`。必须确认 Trace 到达目标 Topic、根 Span 和父子关系完整、Agent/Service 正确、结果未截断，且 Trace 晚于本次安装或配置。OpenAI Agents、AgentScope Java 与 Spring AI Java 验证 `entry→agent→step→chat/tool`，AgentScope Python 与 Eino Go 验证 `agent→step(react round_N)→chat/tool`，LangChain / LangGraph 验证 `entry→agent→step→chain→chat/tool`；Python 探针有 agent 层时验证 `entry→agent→step→…→chat/tool`，只直接调用模型 SDK 时验证 `chat`；Eino Go 还要验证 `gen_ai.agent.type=eino`；Spring AI 还应验证 `gen_ai.agent.type=spring-ai` 及模型、Token 等关键字段，DSH 还要验证重启门禁、`gen_ai.agent.type` 和基础 Span 结构。
-
-不能用服务运行、本地产生 TraceID 或 HTTP 成功代替 CLS SearchLog 回查。
+不能用服务运行、本地产生 TraceID 或 HTTP 成功代替真实数据回查。
 
 ### 5. 只读分析
 
-读取 `references/field-contract.md`、`references/analysis-playbooks.md` 和 `references/query-library.md`，用 `scripts/cls_search.py` 先识别字段方言再分析。默认隐藏 Prompt、Completion 和工具输入输出；用户明确要求并确认风险后才用 `--include-sensitive-content`。结论附时间范围、查询口径和 TraceID 证据。
+默认隐藏 Prompt、Completion 和工具输入输出；用户明确要求并确认风险后才用 `--include-sensitive-content`。
+
+查询脚本由 `query_mode` 决定：默认 `cloud` 用 `scripts/agentobs_query.py`；用户说通过 API Key / APIkey 方式查询，或提到 API Key / APIkey / API 模式等类似描述时，走 `apikey` 模式（仅腾讯内部团队使用），规则见 `references/apikey-query.md`。
+
+用 `scripts/agentobs_query.py`（AgentObs 的六个查询接口：DescribeTraces / DescribeTrace / DescribeSpans / DescribeSpan / DescribeSessions / DescribeSession）查询；字段与筛选见 `references/field-contract.md`，分析流程见 `references/analysis-playbooks.md`，命令速查见 `references/query-library.md`。
+
+```bash
+S=<Skill目录>/scripts/agentobs_query.py
+python3 $S check --app <ApplicationId>                                    # 先自检（凭证/连通性/数据）
+python3 $S trace-list --app <ApplicationId> --region <Region> --from "30d ago" --limit 20
+python3 $S trace-list --app <ApplicationId> --filter "StatusCode=ERROR" --order-by Duration
+python3 $S trace --app <ApplicationId> --ids <trace-id>                   # 统计值（耗时/Token/费用/输入输出）
+python3 $S span-list --app <ApplicationId> --filter "TraceId=<trace-id>"  # 展开调用树
+python3 $S span --app <ApplicationId> --ids <span-id> [--raw-span]
+python3 $S session-list --app <ApplicationId> --from "7d ago" --order-by TraceCount
+```
+
+要点：列表只返回行字段，统计值（耗时/Token/费用/状态/输入输出）要用详情接口按 ID 补——列表页是两次请求（先列表拿 ID，再详情补值）。查询只读，不修改数据。结论附时间范围、查询口径和 TraceID 证据。
 
 ## 错误处理
 

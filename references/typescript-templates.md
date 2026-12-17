@@ -130,7 +130,7 @@ process.on("SIGINT", () => {
 ```
 
 长期运行的服务依赖正常进程生命周期即可；短生命周期的 CLI 测试必须在测试调用后显式
-`await sdk.shutdown()`，并且只有 SearchLog 查到 Trace 后才能宣称成功。
+`await sdk.shutdown()`，并且只有回查到 Trace 后才能宣称成功。
 
 ## Entry Example
 

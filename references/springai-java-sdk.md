@@ -81,4 +81,4 @@ Skill 在 Spring Boot 启动类同包创建 `ClsAgentObservabilityConfig.java`�
 - 存在 `entry→agent→step→chat`；有工具调用时包含 `tool`，有检索时可包含 `retriever`；
 - `gen_ai.agent.type=spring-ai`，`service.name` 与目标应用一致；
 - 模型、Token、输入输出等关键字段可用；
-- SearchLog 结果未截断，所有父 Span 都存在。
+- Trace 查询结果未截断，所有父 Span 都存在。

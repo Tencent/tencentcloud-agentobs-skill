@@ -36,19 +36,19 @@ def evaluate_capabilities(
         if resource_generated
         else "common_client" if common_available else "unavailable"
     )
-    search_mode = (
+    trace_query_mode = (
         "generated_client"
-        if generated["SearchLog"]
+        if generated["DescribeTraces"]
         else "common_client" if common_available else "unavailable"
     )
-    compatible = resource_mode != "unavailable" and search_mode != "unavailable"
+    compatible = resource_mode != "unavailable" and trace_query_mode != "unavailable"
     return attach({
         "status": "compatible" if compatible else "failed",
         "python": sys.executable,
         "generated_actions": generated,
         "common_client_available": common_available,
         "resource_client_mode": resource_mode,
-        "search_client_mode": search_mode,
+        "trace_query_client_mode": trace_query_mode,
         "error_code": None if compatible else "SDK_CAPABILITY_MISSING",
         "next_action": (
             None
@@ -59,10 +59,10 @@ def evaluate_capabilities(
         "cloud_writes": [],
     }, phase="sdk_capability_check",
     status="completed" if compatible else "blocked",
-    completed_steps=["检查 Python SDK、Common Client 和 SearchLog 能力"],
+    completed_steps=["检查 Python SDK、Common Client 和 Trace 查询能力"],
     current_step=None if compatible else "处理 SDK 能力缺失",
     next_action=None if compatible else "确认后安装 tencentcloud-sdk-python-common。",
-    expected_result="获得可用于资源操作和 SearchLog 的 SDK Client" if not compatible else "SDK 能力兼容，可以继续资源计划",
+    expected_result="获得可用于资源操作和 Trace 查询的 SDK Client" if not compatible else "SDK 能力兼容，可以继续资源计划",
     error_code=None if compatible else "SDK_CAPABILITY_MISSING",
     )
 
@@ -73,7 +73,7 @@ def inspect_capabilities() -> Dict[str, Any]:
         "DescribeAgentApplications": False,
         "CreateLogset": False,
         "DescribeLogsets": False,
-        "SearchLog": False,
+        "DescribeTraces": False,
         "Filter": False,
     }
     try:

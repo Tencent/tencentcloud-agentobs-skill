@@ -2,6 +2,26 @@
 
 本文件记录 `tencentcloud-agentobs-skill` 的版本变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [1.0.44]
+
+### Added
+
+- 查询层改为 AgentObs Describe* 接口：新增 `scripts/agentobs_query.py`（trace-list / trace / span-list / span / session-list / session / check）与 `scripts/agentobs_trace.py`（供验证脚本回查），取代此前的旧查询脚本。支持服务端筛选、排序、时间范围和分页；列表只返回行字段，统计值（耗时、Token、费用、状态、输入输出）通过详情接口按 ID 补齐。
+- 新增 **API Key 模式** 查询（仅腾讯内部团队使用）：`scripts/agentobs_apikey_query.py`，走 AgentObs 查询网关 HTTP API（`$AGENTOBS_GATEWAY_URL/<资源>/<动作>`，网关地址由使用者自行填写，不内置默认域名），用 Langfuse API Key 做 HTTP Basic 鉴权；无需 ApplicationId、Region 和日志主题，命令与输出格式与 `agentobs_query.py` 一致。
+- `scripts/intake.py` 识别 API Key 模式（用户提到 API Key、API 模式或问「我的 API key 是什么」时），输出 `query_mode=apikey` 并直接 `ready_for_analysis`，不再追问 ApplicationId / Region；`task_mode=analyze` 的判定与显式 Region 处理同步调整。
+- `scripts/intake.py` 识别带 owner 前缀的 SkillHub 地址（`/skills/<owner>/<slug>`，如 `/skills/tencent-adm/tencentcloud-cls-agent-obs`）。
+- 新增 `references/apikey-query.md`：API Key 模式适用范围、触发规则、key 获取与配置（环境变量优先，其次 Skill 凭证文件）、网关过滤能力边界与报错定位。
+
+### Changed
+
+- 查询网关地址为使用者自填变量 `AGENTOBS_GATEWAY_URL`（环境变量或 `.credentials/gateway.env`），未配置时给出填写指引；脚本自动补 `/api/v1`，不做域名转换，遇到重定向给出明确报错。
+- `SKILL.md` 精简：§2 CLS 资源、§3 本机接入、§4 Trace 验证的执行细节移入 `references/application-provisioning.md` 与 `references/integration-paths.md`；API Key 模式说明只保留第 5 节一处指针。第 5 节按 `query_mode` 区分查询脚本（cloud 用 `agentobs_query.py`，apikey 用 `agentobs_apikey_query.py`）。
+- 验证脚本 `verify_agent_traces.py`、`verify_langfuse_trace.py` 改用 `agentobs_trace` 回查；`references/query-library.md`、`references/analysis-playbooks.md` 按 Describe* 接口重写，并补充 API Key 模式入口说明。
+- API Key 模式网关地址只做补全：缺协议补 `https://`，路径补 `/api/v1`，不做任何域名转换。网络/TLS 失败改为给出定位指引，不再输出 traceback。
+- `references/` 与 `scripts/` 中旧检索层的表述统一改为 AgentObs Describe* 查询口径；`check_sdk_capabilities.py` 的查询客户端能力检查改为检测 `DescribeTraces`，输出键改为 `trace_query_client_mode` / `SDK_TRACE_QUERY_CLIENT`。
+- 与 1.0.41–1.0.43 合并：保留 TKE / Kubernetes 容器接入、默认 API Key 鉴权、自动复用或创建 CLS API Key、Python 探针与 Pi SDK 等全部接入能力。
+- `.gitignore` 改为忽略 `.credentials/` 下除示例外的全部文件，避免 `langfuse.env`、`gateway.env` 被误提交。
+
 ## [1.0.43]
 
 ### Added
@@ -55,7 +75,8 @@
 
 ### Verified
 
-- 广州地域真实 Topic 上，以 API Key 上报并用 SearchLog 回读：LangChain、OpenAI Agents、AgentScope Python、AgentScope Java、Spring AI、Eino、Python 探针、Langfuse Python/TypeScript、Pi SDK；错误 Key 返回 401。
+- 广州地域真实 Topic 上，以 API Key 上报并回读：LangChain、OpenAI Agents、AgentScope Python、AgentScope Java、Spring AI、Eino、Python 探针、Langfuse Python/TypeScript、Pi SDK；错误 Key 返回 401。
+
 
 ## [1.0.39]
 

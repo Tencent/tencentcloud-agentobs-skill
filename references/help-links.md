@@ -51,7 +51,7 @@ STS 或 CLS API 返回 `UnauthorizedOperation` 时：
 
 - [Agent 可观测控制台](https://console.cloud.tencent.com/cls/agent/observe)
 
-只有 SearchLog 验证通过后才说“数据已接入”；验证前只能说“可在验证成功后从这里查看”。
+只有 Trace 查询验证通过后才说“数据已接入”；验证前只能说“可在验证成功后从这里查看”。
 
 ## Python Agent SDK
 

@@ -36,6 +36,6 @@ macOS/Linux 要求文件权限为 `0600` 或 `0400`。Windows 使用 ACL 校验�
 - 包可导入：依赖已安装。
 - 初始化成功：本地配置可加载。
 - 合成 Span 成功：上传链路可用，但不代表业务接入完成。
-- 真实 Agent Trace 经 SearchLog 回查且结构完整：接入完成。
+- 真实 Agent Trace 经 Trace 查询回查且结构完整：接入完成。
 
 Windows 支持口径以同样的四层标准验收；不能只用 `pip install` 成功宣称接入完成。

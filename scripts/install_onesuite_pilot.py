@@ -1189,7 +1189,7 @@ def verify_installation(
         "status": "installed" if service["status"] == "running" else "installed_service_not_running",
         "effective_agents": selected,
         "trace_verification": {
-            "status": "pending_new_agent_session_and_cls_search",
+            "status": "pending_new_agent_session_and_trace_query",
             "topic_id": snapshot["topic_id"],
             "agents": {agent: "pending" for agent in selected},
             "same_topic_required": len(selected) > 1,
