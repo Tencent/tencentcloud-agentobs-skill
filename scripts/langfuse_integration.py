@@ -533,7 +533,7 @@ def build_plan(
             "配置 OTLP/HTTP Exporter、topic_id、service.name 和 HTTPS Endpoint",
             "确认 instrumentation 早于被观测库导入，并保留 flush/shutdown",
             "运行用户明确授权的无敏感测试调用并记录 TraceID",
-            "使用 SearchLog 回查并验证 Trace 结构",
+            "使用 Trace 查询回查并验证 Trace 结构",
         ],
         "user_actions": [
             "查看项目文件、依赖和自动选择的 Endpoint",
@@ -822,7 +822,7 @@ def main() -> None:
         completed_steps=completed,
         current_step="等待用户授权的无敏感测试调用和 TraceID",
         next_action="运行测试调用，flush/shutdown 后提供 TraceID，再执行 verify_langfuse_trace.py。",
-        expected_result="SearchLog 查询到完整 Trace，且根 Span、父子关系和 service.name 校验通过",
+        expected_result="Trace 查询到完整 Trace，且根 Span、父子关系和 service.name 校验通过",
     )
     print(json.dumps(result, ensure_ascii=False, indent=2))
 

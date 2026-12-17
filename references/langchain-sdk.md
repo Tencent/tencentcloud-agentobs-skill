@@ -69,5 +69,5 @@ SDK 会在应用工作目录产生轮转日志 `cls_sdk.log`；这是运行日�
 
 - 存在 `entry→agent→step→chain→chat`；有工具调用时包含 `tool`；
 - `service.name` 与目标应用一致；
-- SearchLog 结果未截断，所有父 Span 都存在；
+- Trace 查询结果未截断，所有父 Span 都存在；
 - 若用户使用 `LangGraph create_react_agent()`，至少有一个 `react round` step 与其下的模型 chat Span。

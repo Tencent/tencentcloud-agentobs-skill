@@ -47,10 +47,14 @@ Skill 只安装固定版本，版本定义在脚本中并与下列文档一致�
 
 ## Trace 结构校验
 
+本地配置完成后只能报告："安装/配置已完成，真实 Trace 尚未验证。"用户完成无敏感测试并回复"测试完成，请验证"后：Langfuse 运行 `scripts/verify_langfuse_trace.py`，Agent、DSH 和框架 SDK（含 Eino Go）运行 `scripts/verify_agent_traces.py`。必须确认 Trace 到达目标 Topic、根 Span 和父子关系完整、Agent/Service 正确、结果未截断，且 Trace 晚于本次安装或配置。
+
+
 - OpenAI Agents、AgentScope Java、Spring AI Java：`entry→agent→step→chat/tool`
 - AgentScope Python：`agent→step→chat/tool`
 - LangChain / LangGraph：`entry→agent→step→chain→chat/tool`
 - Eino Go：`agent→step→chat/tool`（使用 `StartTrace` 时上层有 `entry`），并验证 `gen_ai.agent.type=eino`
+- Pi SDK：`entry→agent→step→chat/tool`
 - Python 探针：有 agent 层时 `entry→agent→step→…→chat/tool`（step 下可有 chain 中间层）；只直接调用模型 SDK 时只有 `chat`
 - Spring AI 另验证 `gen_ai.agent.type=spring-ai` 及模型、Token 等关键字段。
 - DSH 另验证重启门禁、`gen_ai.agent.type` 和基础 Span 结构。

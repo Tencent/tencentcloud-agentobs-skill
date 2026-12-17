@@ -178,7 +178,7 @@ def main() -> None:
         sdk_capabilities = inspect_capabilities()
         print(f"SDK_CAPABILITY_STATUS: {sdk_capabilities['status']}")
         print(f"SDK_RESOURCE_CLIENT: {sdk_capabilities['resource_client_mode']}")
-        print(f"SDK_SEARCH_CLIENT: {sdk_capabilities['search_client_mode']}")
+        print(f"SDK_TRACE_QUERY_CLIENT: {sdk_capabilities['trace_query_client_mode']}")
     except ImportError:
         print("SDK_CAPABILITY_STATUS: unavailable")
     env_region = os.environ.get("CLS_DEFAULT_REGION", "").strip().lower()

@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import cls_search
+import agentobs_trace
 import dsh_restart_gate
 from progress import AGENT_OBSERVE_CONSOLE_URL, attach
 from integration_catalog import (
@@ -384,14 +384,14 @@ def evaluate_search_response(
             "root_span_count": 0,
             "missing_parent_span_ids": [],
             "error_code": "TRACE_RESULT_TRUNCATED",
-            "next_action": "扩大安全上限并重新读取完整 SearchLog 分页结果。",
+            "next_action": "扩大安全上限并重新读取完整 Describe API 查询结果。",
         }
     rows = response.get("Results", [])
     if not isinstance(rows, list):
         rows = []
     try:
-        normalized = cls_search.normalize_search_results(rows)
-    except cls_search.TraceResultParseError as exc:
+        normalized = agentobs_trace.normalize_trace_results(rows)
+    except agentobs_trace.TraceResultParseError as exc:
         return {
             "verified": False,
             "trace_id": trace_id,
@@ -501,7 +501,7 @@ def verify_dsh_restart_gate(
     ):
         error_code = str(result.get("error_code") or "DSH_RESTART_GATE_NOT_VERIFIED")
         raise RuntimeError(
-            f"{error_code}: DSH restart/runtime credentials must be verified before SearchLog"
+            f"{error_code}: DSH restart/runtime credentials must be verified before Describe API"
         )
     return result
 
@@ -549,11 +549,11 @@ def main() -> None:
     args = parser.parse_args()
 
     try:
-        topic_id = cls_search.validate_topic_id(args.topic)
-        region = cls_search.resolve_region(args.region)
+        topic_id = agentobs_trace.validate_topic_id(args.topic)
+        region = agentobs_trace.resolve_region(args.region)
         pairs = dict(parse_agent_trace(value) for value in args.agent_trace)
-        from_ms = cls_search.parse_time(args.from_time)
-        to_ms = cls_search.parse_time(args.to_time)
+        from_ms = agentobs_trace.parse_time(args.from_time)
+        to_ms = agentobs_trace.parse_time(args.to_time)
     except ValueError as exc:
         raise SystemExit(str(exc)) from exc
     if from_ms >= to_ms:
@@ -596,7 +596,7 @@ def main() -> None:
     reports: Dict[str, Any] = {}
     for agent, trace_id in pairs.items():
         query = f'traceID:"{trace_id}"'
-        response = cls_search.search_log(
+        response = agentobs_trace.query_trace_spans(
             topic_id,
             region,
             query,
@@ -640,7 +640,7 @@ def main() -> None:
         "console_url": AGENT_OBSERVE_CONSOLE_URL,
     }, phase="trace_verification",
     status="verified" if verified else "blocked",
-    completed_steps=["执行 SearchLog 查询", "解析 Trace 结构"],
+    completed_steps=["执行 Describe API 查询", "解析 Trace 结构"],
     current_step=None if verified else "定位 Trace 验证失败原因",
     next_action=None if verified else "根据 agents 中的 error_code 和 next_action 处理后重新验证。",
     expected_result="每个目标 Agent 都有同一 Topic 中的完整 Trace" if not verified else "Trace 已到达且父子关系验证通过",
