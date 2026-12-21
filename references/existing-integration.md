@@ -11,7 +11,7 @@
 | Hook | Agent 是否会产生事件 | 已启用的 CodeBuddy/WorkBuddy settings 包含 OneSuite Hook |
 | 服务 | 事件是否会被处理和上报 | CLI、runtime.json、PID 和进程归属同时通过 |
 | CLS 资源 | Topic 属于哪个应用 | 只读查询确认应用、AccessType 和 Region |
-| Trace | 最近是否真的有数据 | Trace 查询找到目标 Agent 的完整 Trace |
+| Trace | 最近是否真的有数据 | SearchLog 找到目标 Agent 的完整 Trace |
 
 配置、Hook 或服务通过不能代替 CLS Trace 验证。
 

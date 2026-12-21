@@ -109,20 +109,16 @@ def classify_skill_url(value: str | None) -> dict[str, Any]:
         }
     hostname = (parsed.hostname or "").lower()
     path = parsed.path.rstrip("/")
-    parts = [part for part in path.split("/") if part]
-    # 支持 /skills/<slug> 与 /skills/<owner>/<slug>（如 /skills/tencent-adm/tencentcloud-cls-agent-obs）
-    if hostname == SKILLHUB_HOST and len(parts) in {2, 3} and parts[0] == "skills":
-        url_slug = parts[-1]
-        if url_slug == SKILLHUB_SLUG:
-            return {"status": "recognized", "url": value.strip(), "slug": SKILLHUB_SLUG}
-        if url_slug in LEGACY_SKILLHUB_SLUGS:
-            return {
-                "status": "recognized",
-                "url": value.strip(),
-                "slug": SKILLHUB_SLUG,
-                "legacy_slug": url_slug,
-                "canonical_url": f"https://{SKILLHUB_HOST}/skills/{SKILLHUB_SLUG}",
-            }
+    if hostname == SKILLHUB_HOST and path == f"/skills/{SKILLHUB_SLUG}":
+        return {"status": "recognized", "url": value.strip(), "slug": SKILLHUB_SLUG}
+    if hostname == SKILLHUB_HOST and path in {f"/skills/{slug}" for slug in LEGACY_SKILLHUB_SLUGS}:
+        return {
+            "status": "recognized",
+            "url": value.strip(),
+            "slug": SKILLHUB_SLUG,
+            "legacy_slug": path.rsplit("/", 1)[-1],
+            "canonical_url": f"https://{SKILLHUB_HOST}/skills/{SKILLHUB_SLUG}",
+        }
     return {
         "status": "unrecognized",
         "url": value.strip(),
@@ -293,29 +289,6 @@ def infer_host_integration(env: dict[str, str]) -> dict[str, Any]:
     return {"candidate": "agent", "evidence": "当前任务指向本机 Agent，会由 OneSuite 自动探测"}
 
 
-APIKEY_TRIGGER_PATTERNS = (
-    r"api[\s_-]?key",
-    r"langfuse[^\n]{0,20}key",
-    r"(public|secret)\s*key",
-    r"api\s*模式",
-    r"只读?网关模式",
-)
-
-
-def infer_query_mode(request_text: str | None, explicit_query_mode: str | None = None) -> str:
-    """判定查询鉴权模式：apikey（网关 + Langfuse API Key）或 cloud（默认 AK/SK 直连）。
-
-    用户提到 API Key / "我的 API key 是什么" / "API 模式" 时切换到 API Key 模式：
-    走网关 HTTP API，不需要 ApplicationId / Region / 日志主题。
-    """
-    if explicit_query_mode:
-        return explicit_query_mode.strip().lower()
-    text = (request_text or "").lower()
-    if any(re.search(pattern, text) for pattern in APIKEY_TRIGGER_PATTERNS):
-        return "apikey"
-    return "cloud"
-
-
 def infer_task_mode(request_text: str | None, explicit_mode: str | None = None) -> dict[str, str]:
     if explicit_mode:
         normalized = explicit_mode.strip().lower()
@@ -325,20 +298,13 @@ def infer_task_mode(request_text: str | None, explicit_mode: str | None = None) 
     text = (request_text or "").strip().lower()
     if not text:
         return {"status": "resolved", "value": "discover", "source": "default"}
-    # 强查询信号：明确的查询/分析动词
-    analyze_verbs = ("分析", "统计", "调用链", "根因", "慢 trace", "慢trace")
-    analyze_patterns = (r"(?<!检)查", r"(?<!监)看一?下", r"\btop\b", r"最近\s*\d+\s*(天|小时|周|分钟)")
-    # 弱信号：查询对象名词（单靠它不算 analyze，避免「验证数据上报」被误判）
-    analyze_nouns = ("错误", "token", "成本", "趋势", "会话", "span", "耗时", "明细", "排名")
+    analyze_markers = ("分析", "错误", "慢 trace", "慢trace", "token", "成本", "趋势", "会话", "根因")
     verify_markers = ("验证", "检查", "是否生效", "有没有接入", "接入到哪", "到哪一步", "诊断")
     integrate_markers = ("接入", "安装", "配置", "接上")
-    has_analyze_verb = any(m in text for m in analyze_verbs) or any(
-        re.search(pattern, text) for pattern in analyze_patterns
-    )
-    has_analyze_noun = any(m in text for m in analyze_nouns) or "trace" in text
+    has_analyze = any(marker in text for marker in analyze_markers)
     has_verify = any(marker in text for marker in verify_markers)
     has_integrate = any(marker in text for marker in integrate_markers)
-    if has_analyze_verb:
+    if has_analyze:
         value = "analyze"
     elif has_verify and has_integrate:
         value = "ensure"
@@ -346,8 +312,6 @@ def infer_task_mode(request_text: str | None, explicit_mode: str | None = None) 
         value = "verify"
     elif has_integrate:
         value = "integrate"
-    elif has_analyze_noun:
-        value = "analyze"
     else:
         value = "discover"
     return {"status": "resolved", "value": value, "source": "request_text"}
@@ -610,10 +574,6 @@ def integration_question(candidates: list[str]) -> str:
     return f"我检测到多个可能的接入目标。你想接入{rendered}？"
 
 
-def mode_is_analyze(task_mode: dict[str, str]) -> bool:
-    return task_mode.get("value") == "analyze"
-
-
 def intake(
     *,
     supplied_path: str | None,
@@ -625,7 +585,6 @@ def intake(
     request_text: str | None = None,
     explicit_task_mode: str | None = None,
     explicit_deployment: str | None = None,
-    explicit_query_mode: str | None = None,
     home: Path | None = None,
 ) -> dict[str, Any]:
     cwd = Path(current_dir).expanduser().resolve()
@@ -659,37 +618,6 @@ def intake(
             "cloud_calls_performed": [],
         }
 
-    query_mode = infer_query_mode(request_text, explicit_query_mode)
-    if (
-        query_mode == "apikey"
-        and task_mode["value"] in {"analyze", "discover"}
-        and not explicit_task_mode
-        and not explicit_integration
-        and not hints["integration"]
-    ):
-        # API Key 模式：走网关 HTTP API，不需要 ApplicationId / Region / 日志主题
-        return {
-            "status": "ready_for_analysis",
-            "phase": "analysis_discovery",
-            "read_only": True,
-            "task_mode": "analyze",
-            "task_mode_source": "query_mode",
-            "query_mode": "apikey",
-            "query_script": "scripts/agentobs_apikey_query.py",
-            "skill_source": skill_source,
-            "supplied_path": str(path) if path else None,
-            "path_role": path_role,
-            "target_path": str(target),
-            "integration": None,
-            "region": None,
-            "region_status": "not_required",
-            "next_question": None,
-            "user_action": "无需操作",
-            "skill_next_action": "使用 scripts/agentobs_apikey_query.py 只读查询（API Key 模式，无需 ApplicationId / Region / 日志主题）",
-            "writes_performed": [],
-            "cloud_calls_performed": [],
-        }
-
     candidates: list[str] = []
     evidence: list[str] = []
     selected_integration = explicit_integration or hints["integration"]
@@ -717,10 +645,6 @@ def intake(
             if explicit_integration
             else "用户在请求中指定接入方式"
         )
-    elif mode_is_analyze(task_mode):
-        # 只读查询与接入方式无关：跳过项目扫描，避免把查询请求带进入接相关的分支
-        candidates = ["agent"]
-        evidence.append("只读查询，不涉及接入方式")
     else:
         project = infer_project_integration(target)
         candidates.extend(project["candidates"])
@@ -748,9 +672,6 @@ def intake(
     else:
         inferred_home = home or (Path(str(env["HOME"])).expanduser() if env.get("HOME") else None)
         region = infer_region(target, explicit_region or hints["region"], env, inferred_home)
-    if mode_is_analyze(task_mode) and (explicit_region or hints["region"]) and region["status"] == "decision_required":
-        # 只读查询：用户指定的地域优先，不需要和本机安装过哪个地域做取舍
-        region = {"status": "resolved", "value": (explicit_region or hints["region"]).strip().lower(), "source": "user"}
 
     question = None
     if deployment == "tke" and not candidates:
@@ -773,7 +694,6 @@ def intake(
         "read_only": True,
         "task_mode": mode,
         "task_mode_source": task_mode["source"],
-        "query_mode": "cloud",
         "skill_source": skill_source,
         "supplied_path": str(path) if path else None,
         "path_role": path_role,
@@ -826,7 +746,6 @@ def main() -> None:
     parser.add_argument("--request", help="Original user request used only for task routing")
     parser.add_argument("--task-mode", choices=sorted(TASK_MODES))
     parser.add_argument("--deployment", choices=sorted(DEPLOYMENTS), help="tke: Agent runs in a TKE/Kubernetes container")
-    parser.add_argument("--query-mode", choices=["cloud", "apikey"])
     args = parser.parse_args()
     result = intake(
         supplied_path=args.path,
@@ -838,7 +757,6 @@ def main() -> None:
         request_text=args.request,
         explicit_task_mode=args.task_mode,
         explicit_deployment=args.deployment,
-        explicit_query_mode=args.query_mode,
     )
     print(json.dumps(result, ensure_ascii=False, indent=2))
     if result["status"] == "needs_input":

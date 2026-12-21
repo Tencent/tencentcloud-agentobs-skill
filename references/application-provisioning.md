@@ -1,9 +1,5 @@
 # Agent 应用自动配置
 
-## 何时运行
-
-只有 `new_integration` 或确认迁移后，才运行 `scripts/ensure_agent_application.py`。第一次不加 `--yes`；用户确认资源计划后才查询、复用或创建。应用、Logset 和 Topic 必须精确匹配；同名歧义或地域数量上限时停止，不自动删除或复用无关资源。
-
 本流程同时支持：
 
 - `AccessType=Langfuse`：Langfuse/OTLP 代码接入。
@@ -94,7 +90,7 @@ SERVICE_NAME（仅 Langfuse，值与最终应用名称一致）
 CLS_API_KEY（存入 <Skill目录>/.credentials/credentials.env，输出只给脱敏指纹）
 ```
 
-这些值只合并到当前任务的业务调用和 Trace 查询子进程环境；不会传给 OneSuite 安装脚本或 pip/npm 等包管理器，不写入 `.env`、Shell 配置或项目文件。
+这些值只合并到当前任务的业务调用和 SearchLog 子进程环境；不会传给 OneSuite 安装脚本或 pip/npm 等包管理器，不写入 `.env`、Shell 配置或项目文件。
 
 ## CLS API Key 自动创建与复用
 
@@ -108,7 +104,7 @@ CLS_API_KEY（存入 <Skill目录>/.credentials/credentials.env，输出只给�
 
 ## SDK 兼容策略
 
-STS 校验完成后、展示资源计划前，运行 `python -B scripts/check_sdk_capabilities.py --region <Region>`。脚本在导入前设置 `sys.dont_write_bytecode=True`，避免能力检查生成 `__pycache__`。该检查只做本地导入和符号检查，输出 Python 绝对路径、资源 Client 模式与 Trace 查询 Client 模式，不访问云端、不产生写入。
+STS 校验完成后、展示资源计划前，运行 `python -B scripts/check_sdk_capabilities.py --region <Region>`。脚本在导入前设置 `sys.dont_write_bytecode=True`，避免能力检查生成 `__pycache__`。该检查只做本地导入和符号检查，输出 Python 绝对路径、资源 Client 模式与 SearchLog Client 模式，不访问云端、不产生写入。
 
 优先使用当前环境中生成式 `ClsClient` 的 Agent API。若旧版 SDK（例如 3.0.1056）没有生成 `CreateAgentApplication` 或 `DescribeAgentApplications`，自动回退到从 3.0.396 起提供的 Common Client，使用相同的 `cls` 产品、`2020-10-16` 版本和 Action 名发起请求。不要仅因为生成式方法缺失就升级系统 SDK、影响其他工具，或要求用户创建隔离环境。
 
@@ -116,7 +112,7 @@ STS 校验完成后、展示资源计划前，运行 `python -B scripts/check_sd
 
 ## 权限与错误
 
-凭证至少需要：查询/创建 Agent 应用、查询/创建日志集、写入 Trace Topic 和查询 Trace（DescribeTraces / DescribeSpans / DescribeSessions）所需权限。
+凭证至少需要：查询/创建 Agent 应用、查询/创建日志集、写入 Trace Topic 和 SearchLog 所需权限。
 
 错误必须按 API 和错误码报告：
 

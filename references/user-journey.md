@@ -9,7 +9,7 @@
 3. 用用户语言描述对象，不要求用户理解内部枚举或资源 ID。
 4. 每轮明确区分“用户要做什么”和“Skill 会做什么”。
 5. 不提前展示尚未到达阶段的命令和操作。
-6. 安装、配置、调用成功都不等于最终成功；Trace 查询验证真实 Trace 才是最终完成。
+6. 安装、配置、调用成功都不等于最终成功；SearchLog 验证真实 Trace 才是最终完成。
 
 ## 先识别用户要解决的问题
 
@@ -215,7 +215,7 @@ https://skillhub.cn/skills/tencentcloud-agentobs-skill
 - 结束会话后回复“测试完成，请验证”
 
 你完成后，我会：
-- Trace 查询回查本次 Trace
+- SearchLog 回查本次 Trace
 - 验证根 Span、父子关系、Agent/Service 身份和 Topic 归属
 
 完成标准：CLS 中查到并验证通过真实 Trace。
@@ -258,7 +258,7 @@ https://skillhub.cn/skills/tencentcloud-agentobs-skill
 | Hook 安装后旧会话没有数据 | 要求完全退出并重启客户端，且只验证安装后的新会话 |
 | 测试后马上查询不到数据 | 展示攒批/索引等待状态、测试时间和查询窗口；重试前不重复安装 |
 | 无法获得 TraceID | 允许按测试时间、服务名和测试标记定位候选 Trace，再要求用户选择或自动唯一匹配 |
-| Trace 查询无数据 | 依次区分未产生事件、Endpoint/Region 错误、Topic 错误、时间范围、索引、权限和上报延迟 |
+| SearchLog 无数据 | 依次区分未产生事件、Endpoint/Region 错误、Topic 错误、时间范围、索引、权限和上报延迟 |
 | Trace 到达但字段不足 | 返回“已接入但质量部分验证”，列出缺少的 model、token、session、parent 等字段 |
 | 已有 instrumentation 被覆盖或重复上报 | 修改前检测；已有配置不覆盖，重复 Provider/Exporter 时停止并给出合并方案 |
 | 担心 Prompt/Completion 泄露 | DSH 内容采集默认开启；安装计划明确数据范围并允许关闭。测试默认无敏感内容，查询默认脱敏 |

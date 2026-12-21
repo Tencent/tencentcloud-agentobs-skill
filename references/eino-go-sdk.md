@@ -67,7 +67,7 @@ Skill 在 `main` 包目录创建托管文件 `agentobs_setup.go`：
 
 - 存在 `agent→step→chat`；有工具调用时包含 `tool`；使用 `StartTrace` 时上层还有 `entry`；
 - `gen_ai.agent.type=eino`，`service.name` 与目标应用一致；
-- Trace 查询结果未截断，所有父 Span 都存在。
+- SearchLog 结果未截断，所有父 Span 都存在。
 
 ```bash
 python <Skill目录>/scripts/verify_agent_traces.py --integration eino-go \

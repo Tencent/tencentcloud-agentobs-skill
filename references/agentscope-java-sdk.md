@@ -66,4 +66,4 @@ Skill 创建同包辅助类 `AgentObservability.java`：它在运行时从 `<Ski
 
 - 存在 `entry→agent→step→chat`；有工具调用时包含 `tool`；
 - `service.name` 与目标应用一致；
-- Trace 查询结果未截断，所有父 Span 都存在。
+- SearchLog 结果未截断，所有父 Span 都存在。

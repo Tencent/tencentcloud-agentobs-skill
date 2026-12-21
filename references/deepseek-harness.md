@@ -149,7 +149,7 @@ python <Skill目录>/scripts/dsh_restart_gate.py \
   --user-confirmed-restart
 ```
 
-只有用户明确确认已重启目标 profile 时才能追加 `--user-confirmed-restart`。门禁不能仅凭该确认放行：它还必须从结构化进程清单中确认目标 Profile 唯一、新 PID 不属于安装前 PID 集合、启动时间晚于插件安装时间，并且新进程继承了一组完整 `CLS_API_KEY`、`CLS_SECRET_ID/CLS_SECRET_KEY` 或 `TENCENTCLOUD_SECRET_ID/TENCENTCLOUD_SECRET_KEY`。任一条件不满足时返回 `blocked` 和具体错误码，并以非零状态退出；只有全部满足才返回 `restart_confirmed_by_user`。执行 `verify_agent_traces.py --integration dsh` 时必须同时传入 `--restart-state-file`，脚本会在发起 Trace 查询前再次执行同一门禁，并校验 `--not-before-ms` 与安装状态完全一致。两条路径均只接受安装时间之后产生的测试 Trace。
+只有用户明确确认已重启目标 profile 时才能追加 `--user-confirmed-restart`。门禁不能仅凭该确认放行：它还必须从结构化进程清单中确认目标 Profile 唯一、新 PID 不属于安装前 PID 集合、启动时间晚于插件安装时间，并且新进程继承了一组完整 `CLS_API_KEY`、`CLS_SECRET_ID/CLS_SECRET_KEY` 或 `TENCENTCLOUD_SECRET_ID/TENCENTCLOUD_SECRET_KEY`。任一条件不满足时返回 `blocked` 和具体错误码，并以非零状态退出；只有全部满足才返回 `restart_confirmed_by_user`。执行 `verify_agent_traces.py --integration dsh` 时必须同时传入 `--restart-state-file`，脚本会在发起 SearchLog 前再次执行同一门禁，并校验 `--not-before-ms` 与安装状态完全一致。两条路径均只接受安装时间之后产生的测试 Trace。
 
 ## Trace 验证
 
@@ -169,6 +169,6 @@ python <Skill目录>/scripts/verify_agent_traces.py \
 - `gen_ai.agent.type=deepseek-harness`；
 - 每个目标 Span 的 `service` 或 `service.name` 等于最终应用名称；
 - 包含 entry、agent、step、chat；tool 按测试是否调用工具而可选；
-- Trace 查询结果未截断。
+- SearchLog 结果未截断。
 
 只有这些条件全部满足才能返回 `verified`。

@@ -2,6 +2,14 @@
 
 本文件记录 `tencentcloud-agentobs-skill` 的版本变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [1.0.45]
+
+### Changed
+
+- 回滚至 1.0.43 的内容，撤回 1.0.44 的 AgentObs Describe* 查询层和 API Key 查询模式。
+- Trace 验证与查询恢复走 SearchLog（`scripts/cls_search.py`）。
+- 保留 1.0.44 的 `.gitignore` 改进：忽略 `.credentials/` 下除示例外的全部文件。
+
 ## [1.0.44]
 
 ### Added
@@ -75,8 +83,7 @@
 
 ### Verified
 
-- 广州地域真实 Topic 上，以 API Key 上报并回读：LangChain、OpenAI Agents、AgentScope Python、AgentScope Java、Spring AI、Eino、Python 探针、Langfuse Python/TypeScript、Pi SDK；错误 Key 返回 401。
-
+- 广州地域真实 Topic 上，以 API Key 上报并用 SearchLog 回读：LangChain、OpenAI Agents、AgentScope Python、AgentScope Java、Spring AI、Eino、Python 探针、Langfuse Python/TypeScript、Pi SDK；错误 Key 返回 401。
 
 ## [1.0.39]
 

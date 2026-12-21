@@ -20,7 +20,7 @@ python -m pip install "langfuse==3.15.0" "opentelemetry-sdk==1.45.2" "openteleme
 Langfuse 3.x/4.x 均可使用标准 `OTLPSpanExporter`。必须通过 `span_exporter=` 和
 `tracer_provider=` 显式绑定到 Langfuse 客户端，避免 `get_client()` 创建第二个默认出口。
 
-`tencentcloud-sdk-python` 只用于 Skill 独立辅助环境中的资源配置和 Trace 回查
+`tencentcloud-sdk-python` 只用于 Skill 独立辅助环境中的资源配置和 SearchLog 回查
 （见 `Optional verify_upload.py`），不要装进业务 Python 环境。
 
 ## Required environment variables
@@ -213,29 +213,45 @@ trace_id = handler.last_trace_id
 ## Optional verify_upload.py
 
 Only generate this file when the user asks for local verification or has `tencentcloud-sdk-python` installed.
-这是分析/回查用的辅助脚本，跑在 Skill 辅助环境，与业务上报链路无关。回查通过 Skill 内置的 `scripts/agentobs_query.py`（AgentObs Describe* 接口）完成：
+这是分析/回查用的辅助脚本，跑在 Skill 辅助环境，与业务上报链路无关。
 
 ```python
 import json
 import os
-import subprocess
-import sys
+import time
 
-QUERY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "agentobs_query.py")
-cmd = [
-    sys.executable, QUERY, "trace-list",
-    "--app", os.environ["CLS_AGENT_APPLICATION_ID"],
-    "--region", os.environ.get("CLS_DEFAULT_REGION", "ap-guangzhou"),
-    "--from", "1h ago", "--limit", "10", "--json",
-]
-proc = subprocess.run(cmd, capture_output=True, text=True)
-if proc.returncode != 0:
-    print(proc.stderr.strip() or proc.stdout.strip())
-    raise SystemExit(proc.returncode)
-rows = json.loads(proc.stdout)
+from tencentcloud.cls.v20201016 import cls_client, models
+from tencentcloud.common import credential
+from tencentcloud.common.profile.client_profile import ClientProfile
+from tencentcloud.common.profile.http_profile import HttpProfile
+
+cred = credential.Credential(
+    os.environ["TENCENTCLOUD_SECRET_ID"],
+    os.environ["TENCENTCLOUD_SECRET_KEY"],
+)
+http_profile = HttpProfile()
+http_profile.endpoint = "cls.tencentcloudapi.com"
+client_profile = ClientProfile()
+client_profile.httpProfile = http_profile
+client = cls_client.ClsClient(
+    cred,
+    os.environ.get("CLS_DEFAULT_REGION", "ap-guangzhou"),
+    client_profile,
+)
+
+req = models.SearchLogRequest()
+req.TopicId = os.environ["CLS_TOPIC_ID"]
+req.Query = "* | SELECT traceID, spanID, name, duration, statusCode ORDER BY __TIMESTAMP__ DESC LIMIT 10"
+req.From = int((time.time() - 3600) * 1000)
+req.To = int(time.time() * 1000)
+req.SyntaxRule = 1
+
+resp = client.SearchLog(req)
+result = json.loads(resp.to_json_string())
+rows = result.get("AnalysisResults") or []
 if rows:
     print("CLS verification succeeded:")
     print(json.dumps(rows, indent=2, ensure_ascii=False))
 else:
-    print("No CLS data found. Check business call, flush/shutdown, ApplicationId, region, credentials, and allowlist.")
+    print("No CLS data found. Check business call, flush/shutdown, TopicID, region, credentials, and allowlist.")
 ```

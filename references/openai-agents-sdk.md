@@ -72,4 +72,4 @@ OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=truncate
 - 存在根 `entry`；
 - 调用链包含 `entry→agent→step→chat`，有工具调用时包含 `tool`；
 - `service.name` 与目标应用一致；
-- Trace 查询结果未截断，父 Span 均存在。
+- SearchLog 结果未截断，父 Span 均存在。

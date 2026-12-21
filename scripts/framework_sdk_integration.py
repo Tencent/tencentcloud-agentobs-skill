@@ -584,7 +584,7 @@ def local_verify(args: argparse.Namespace) -> dict[str, Any]:
         "credentials_exposed": False,
         "real_trace_verified": False,
         "diagnosis": None if valid else (completed.stderr.strip()[-1000:] or "SDK import check failed"),
-        "next_action": "经用户确认后运行真实 Agent 请求，再使用 Trace 查询回查。" if valid else "重新安装适配 SDK。",
+        "next_action": "经用户确认后运行真实 Agent 请求，再使用 SearchLog 回查。" if valid else "重新安装适配 SDK。",
     }
     emit(payload, 0 if valid else 4)
     return payload

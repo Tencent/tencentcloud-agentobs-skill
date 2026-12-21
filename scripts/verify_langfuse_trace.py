@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import agentobs_trace
+import cls_search
 from progress import AGENT_OBSERVE_CONSOLE_URL, attach
 
 TRACE_ID_PATTERN = re.compile(r"^[0-9a-f]{32}$", re.IGNORECASE)
@@ -88,16 +88,16 @@ def main() -> None:
     if not TRACE_ID_PATTERN.fullmatch(args.trace_id):
         raise SystemExit("TraceID must be 32 hexadecimal characters")
     try:
-        topic_id = agentobs_trace.validate_topic_id(args.topic)
-        region = agentobs_trace.resolve_region(args.region)
-        from_ms = agentobs_trace.parse_time(args.from_time)
-        to_ms = agentobs_trace.parse_time(args.to_time)
+        topic_id = cls_search.validate_topic_id(args.topic)
+        region = cls_search.resolve_region(args.region)
+        from_ms = cls_search.parse_time(args.from_time)
+        to_ms = cls_search.parse_time(args.to_time)
     except ValueError as exc:
         raise SystemExit(str(exc)) from exc
     if from_ms >= to_ms:
         raise SystemExit("--from must be earlier than --to")
 
-    response = agentobs_trace.query_trace_spans(
+    response = cls_search.search_log(
         topic_id,
         region,
         f'traceID:"{args.trace_id.lower()}"',
@@ -116,8 +116,8 @@ def main() -> None:
         }
     else:
         try:
-            rows = agentobs_trace.normalize_trace_results(response.get("Results", []))
-        except agentobs_trace.TraceResultParseError as exc:
+            rows = cls_search.normalize_search_results(response.get("Results", []))
+        except cls_search.TraceResultParseError as exc:
             report = {
                 "verified": False,
                 "trace_id": args.trace_id.lower(),
@@ -143,7 +143,7 @@ def main() -> None:
         },
         phase="langfuse_trace_verification",
         status="verified" if verified else "blocked",
-        completed_steps=["执行 AgentObs Describe API Trace 查询", "解析并检查 Trace Span 结构" if report.get("span_count") else "执行 AgentObs Describe API Trace 查询"],
+        completed_steps=["执行 CLS SearchLog Trace 查询", "解析并检查 Trace Span 结构" if report.get("span_count") else "执行 CLS SearchLog Trace 查询"],
         current_step=None if verified else "定位 Trace 未通过验证的原因",
         next_action=None if verified else report.get("next_action"),
         expected_result="查询到完整 Trace，包含根 Span，所有父 Span 可解析，且 service.name 匹配" if not verified else "Trace 已到达 CLS 且结构验证通过",
